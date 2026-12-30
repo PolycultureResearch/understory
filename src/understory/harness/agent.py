@@ -22,10 +22,12 @@ prompt asking for the closing check and the model skipping it on the long
 answers, while the one-line connector instruction got it every time. So the
 check is now structural: an output validator runs the final reply through
 `log_answer` when the model did not, and sends an unsourced review back for one
-more turn. `enforce_check` turns that on; BYO mode leaves it off because a
-connector has no such hook. `PROMPTS` holds the system prompts under test:
-`harness`, the original ten rules, and `lean`, the connector instructions plus
-the two lines with evidence behind them.
+more turn. A reply with figures in a session that holds no query results goes
+back once too, with the instruction to run the query
+(`knowledge/harness-hand-back-2026-12-30.md`). `enforce_check` turns that on;
+BYO mode leaves it off because a connector has no such hook. `PROMPTS` holds
+the system prompts under test: `harness`, the original ten rules, and `lean`,
+the connector instructions plus the two lines with evidence behind them.
 
 Tests drive the same agent with `pydantic_ai.models.test.TestModel` or
 `FunctionModel`, which is why `model` accepts a `Model` instance as well as a
@@ -542,6 +544,7 @@ def build_agent(
 
     if enforce_check:
         nudged: list[bool] = []
+        requeried: list[bool] = []
 
         @agent.output_validator
         def checked(ctx: RunContext[None], output: str) -> str:
@@ -552,13 +555,31 @@ def build_agent(
             unsourced numbers goes back to the model with the review. One that
             only left a disclosure out goes back once: presence is a fuzzy
             word match, and a false miss must not cost the run its retries.
+
+            A reply with figures when the session holds no results at all is
+            unchecked. It goes back once, whether the model sent it to
+            log_answer itself or not, with the instruction to run the query. It
+            goes back once only, because a figure the user gave or one from
+            get_context needs no query and the second reply may be right.
             """
-            if tr.review is not None and tr.last_draft == output:
+            own_check = tr.review is not None and tr.last_draft == output
+            if own_check:
+                review = tr.review
+            else:
+                review = service.log_answer(session, output)
+                tr.review = review
+                tr.last_draft = output
+                tr.record(
+                    "log_answer", {"chars": len(output), "via": STRUCTURAL_CHECK}, review.status
+                )
+            if review.status == "no_results_in_session" and review.unsourced and not requeried:
+                requeried.append(True)
+                unchecked = ", ".join(n.number for n in review.unsourced)
+                raise ModelRetry(
+                    f"These figures in your reply are unchecked: {unchecked}. {review.how_to_read}"
+                )
+            if own_check:
                 return output
-            review = service.log_answer(session, output)
-            tr.review = review
-            tr.last_draft = output
-            tr.record("log_answer", {"chars": len(output), "via": STRUCTURAL_CHECK}, review.status)
             if review.status == "unsourced_numbers":
                 unsourced = ", ".join(n.number for n in review.unsourced)
                 raise ModelRetry(
