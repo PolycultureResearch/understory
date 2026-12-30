@@ -30,10 +30,13 @@ Then, in this repo:
 uv sync --all-extras
 uv run understory check --tenant tenants/alpenglow      # manifest, traps, warehouse, freshness
 uv run understory serve --tenant tenants/alpenglow      # MCP over streamable HTTP at :8000/mcp
-uv run pytest                                            # 323 tests; DuckDB and mf tests skip if data is absent
+uv run pytest                                            # DuckDB and mf tests skip if data is absent
+scripts/deterministic_evals.sh                           # every golden set on every tenant, no model
 ```
 
-CI is minimal while nothing is in production: `ruff` and the tests that need no warehouse. The DuckDB-backed and MetricFlow-backed tests, which include the deterministic evals, run only locally.
+The tenants' manifests and golden snapshots were taken on the fake_companies commit in `.fake-companies-ref`. `scripts/build_fake_companies.sh` generates and builds all four companies from a checkout at that commit.
+
+CI has two jobs. `check` is `ruff` and the tests that need no warehouse, and stays fast. `evals` builds the four fake_companies databases at the pinned commit (cached on that commit), then runs the whole test suite with the DuckDB-backed and MetricFlow-backed tests required, and the deterministic trap, realistic and multi-turn evals on every tenant. It calls no model and holds no API key.
 
 Point any MCP client at `http://127.0.0.1:8000/mcp`. For a chatbot on the internet, run the container and put it behind HTTPS with `auth.mode: static` in `tenant.yml`.
 
@@ -48,6 +51,7 @@ src/understory/
   warehouse/   Warehouse: duckdb, bigquery
   guard/       sqlglot read-only SQL guard for run_sql
   telemetry/   write-only Parquet log in three families (events, text, gaps), HMAC user hashing
+  oracle/      reference metrics from raw tables for the four fake verticals; checks golden numbers without dbt or MetricFlow
   harness/     Pydantic AI agent over Anthropic or OpenRouter, trap, realistic and multi-turn sets, eval runner, oracle replay, golden and realistic drafting
 dbt_understory/  dbt package modeling the log: fct_questions, fct_sessions, mart_eval_daily, ...
 tenants/         one directory per client; four fake_companies tenants committed
@@ -91,6 +95,14 @@ Traps fire on the user's words as the chatbot copies them into the spec: `questi
 uv run understory eval --tenant tenants/alpenglow --set multiturn --byo                       # bypass rate, rule off
 uv run understory eval --tenant tenants/alpenglow --set multiturn --tiers --repeat 5 \
   --spec-disclosures both                                                                     # rule off against on
+```
+
+The expected numbers are snapshots of Understory's own output, so on the fake tenants a second check runs against them. The oracle (`src/understory/oracle/`) recomputes every metric from the raw tables fake_companies writes, one small reference per metric and one file per vertical, without dbt or MetricFlow. `understory oracle` prints where the semantic layer and the raw tables agree; `--mark` sets `verified: true` with `verified_by: oracle` on the items that agree; `--strict` fails when an item it verified stops agreeing. Every eval report states the two accuracies apart: semantic-layer accuracy (governed metric against the oracle) and agent fidelity (the reply against the semantic layer). On the pinned fake data 130 of 140 number-bearing items agree, to float precision; the ten that differ are written up in `knowledge/oracle-disagreements-2026-12-29.md`.
+
+```bash
+uv run understory oracle --tenant tenants/white_cube                 # agree, disagree, not covered, per item
+uv run understory oracle --tenant tenants/white_cube --mark          # set verified where the oracle agrees
+uv run understory eval --tenant tenants/white_cube --deterministic   # the report carries both accuracies
 ```
 
 A client's trap set starts drafted too. `draft-golden` writes one canonical item per metric and per metric-by-dimension from the catalog, and one item per trap from the registry; `verify` marks the snapshots a person has checked against a known report; the `golden-interview` skill turns an hour with the data owner into the items neither can know.

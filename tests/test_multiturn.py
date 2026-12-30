@@ -71,7 +71,7 @@ def test_alpenglow_multiturn_set_loads(alpenglow):
     for item in items:
         assert item.spec is not None and item.metric_spec().metrics, item.id
         assert set(item.expected.clarification_traps) <= trap_ids, item.id
-        assert not item.verified, f"{item.id}: a snapshot is not verified"
+        assert not item.verified or item.verified_by == "oracle", item.id
     # A carry-over item keeps the trap word out of the turn that queries.
     for item in items:
         if item.kind == "carry_over":

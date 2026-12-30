@@ -424,11 +424,15 @@ _VERIFIED_LINE = "    verified: true"
 _BLOCK_KEYS = ("    notes:", "    spec:", "    expected:")
 
 
-def set_verified(path: str | Path, ids: list[str], value: bool = True) -> list[str]:
+def set_verified(
+    path: str | Path, ids: list[str], value: bool = True, by: str | None = None
+) -> list[str]:
     """Set or clear `verified` on the named items, editing lines in place.
 
     Returns the ids found. The flag sits after `source` (or `kind`, or the
-    question) and before `notes`, the place `dump_items` puts it.
+    question) and before `notes`, the place `dump_items` puts it. `by` records
+    who checked when it was not a person: `oracle` writes `verified_by: oracle`
+    under the flag. Clearing removes both lines.
     """
     p = Path(path)
     lines = p.read_text().splitlines()
@@ -449,12 +453,12 @@ def set_verified(path: str | Path, ids: list[str], value: bool = True) -> list[s
             i += 1
         if item_id in wanted:
             found.append(item_id)
-            block = [ln for ln in block if not ln.startswith("    verified:")]
+            block = [ln for ln in block if not ln.startswith(("    verified:", "    verified_by:"))]
             if value:
                 at = next(
                     (k for k, ln in enumerate(block) if ln.startswith(_BLOCK_KEYS)), len(block)
                 )
-                block.insert(at, _VERIFIED_LINE)
+                block[at:at] = [_VERIFIED_LINE, *([f"    verified_by: {by}"] if by else [])]
         out.extend(block)
     p.write_text("\n".join(out).rstrip("\n") + "\n")
     return found

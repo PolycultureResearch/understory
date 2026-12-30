@@ -5,10 +5,12 @@ on:
     branches: [main]
   pull_request:
 
-# Minimal on purpose while nothing is in production: lint, and the tests that
-# need no warehouse. The DuckDB-backed and MetricFlow-backed tests need the
-# fake_companies databases and run locally (`uv run pytest`).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  # Fast on purpose: lint, and the tests that need no warehouse.
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -27,3 +29,66 @@ jobs:
 
       - name: Fast tests
         run: uv run pytest -q -m "not fake_db and not metricflow and not slow"
+
+  # The DuckDB-backed and MetricFlow-backed tests and the deterministic evals,
+  # against the four fake_companies databases. No model is called and the job
+  # holds no API key. The databases are cached on the fake_companies commit in
+  # .fake-companies-ref; a miss generates them and builds the dbt projects.
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FAKE_COMPANIES_DIR: ${{ github.workspace }}/fake_companies
+      # A test that would skip for missing data fails, so the job cannot pass empty.
+      UNDERSTORY_REQUIRE_FAKE_DB: "1"
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the fake_companies pin
+        id: pin
+        run: echo "ref=$(tr -d '[:space:]' < .fake-companies-ref)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: PolycultureResearch/fake_companies
+          ref: ${{ steps.pin.outputs.ref }}
+          path: fake_companies
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+          enable-cache: true
+
+      # The databases with their marts, and each dbt project's target/, which
+      # holds the semantic manifest `mf` reads.
+      - name: Restore the fake companies
+        id: fake
+        uses: actions/cache@v4
+        with:
+          path: |
+            fake_companies/out/*.duckdb
+            fake_companies/dbt/*/target
+          key: fake-companies-${{ runner.os }}-${{ steps.pin.outputs.ref }}-${{ hashFiles('scripts/build_fake_companies.sh') }}
+
+      - name: Generate and build the fake companies
+        if: steps.fake.outputs.cache-hit != 'true'
+        run: scripts/build_fake_companies.sh "$FAKE_COMPANIES_DIR"
+
+      - name: Install
+        run: uv sync --all-extras
+
+      - name: Tests, with the databases
+        run: uv run pytest -q -rs
+
+      - name: Deterministic evals
+        run: scripts/deterministic_evals.sh
+
+      - name: Keep the eval reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-reports
+          path: tenants/*/.evals/*.json
+          include-hidden-files: true
+          if-no-files-found: warn
