@@ -236,7 +236,7 @@ def eval_command(
     for report in reports:
         typer.echo(report.markdown())
         if write:
-            path = write_report(report, cfg.root)
+            path = write_report(report, cfg.root, golden_set)
             typer.echo(f"report: {path}")
     if len(reports) > 1:
         typer.echo(compare(reports))
