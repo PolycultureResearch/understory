@@ -65,7 +65,9 @@ Python 3.13, the official MCP SDK, open-source MetricFlow, DuckDB and BigQuery, 
 
 Steps 1 through 7 of the build sequence (design section 14) are built. That covers harness efficiency, the policy flip, gaps, the realistic set, golden authoring, the external tenant mount and gap promotion. The server, all seven tools, the telemetry package and the harness run end to end against the four fake tenants, and against a tenant mounted from outside this repo. Both golden sets pass deterministically on every tenant. The live path works through OpenRouter in both modes and on both model tiers. On Sonnet with the enforced closing check, alpenglow scores 21/23 on the realistic set and 10/11 on the trap set (`knowledge/harness-last-step-2026-09-22.md`).
 
-Next are the first friendly users on a fake tenant, through Claude.ai over a tunnel. Nothing has run against a real client warehouse yet, and connector auth against an identity provider isn't built.
+Understory has its first real users. Two people at Northern Nights use it on Northern Nights' own tenant. That tenant directory lives in their dbt repository (ADR 0001) and is not checked in here; the four tenants in this repository are fixtures. Two docs cover running it with a client: [docs/weekly-review.md](docs/weekly-review.md) is the weekly review of gaps, refusals and capture rate, and [docs/golden-interview-checklist.md](docs/golden-interview-checklist.md) is the checklist for running the `golden-interview` skill on a real tenant.
+
+Connector auth against an identity provider isn't built. The fixture numbers in this README say how Understory behaves on fake data; nothing here reports results from a client warehouse.
 
 ```bash
 export ANTHROPIC_API_KEY=...   # anthropic/... models go straight to Anthropic
