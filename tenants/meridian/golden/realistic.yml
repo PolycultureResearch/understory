@@ -21,7 +21,7 @@ questions:
     expected:
       status: resolved
       metrics: [leads]
-      numbers: [1061.0, 1153.0]
+      numbers: [1040.0, 1155.0]
 
   # -- event: outbound_team_turnover, 2024-09-09..10-06, outbound leads down 45%
   - id: leads_outbound_2024_08_09
@@ -39,7 +39,7 @@ questions:
     expected:
       status: resolved
       metrics: [leads]
-      numbers: [257.0, 444.0]
+      numbers: [444.0, 257.0]
 
   - id: leads_by_source_2024_q3
     question: "Leads by source for Q3 2024"
@@ -58,7 +58,7 @@ questions:
       status: resolved
       metrics: [leads]
       disclosures: ["deal__source"]
-      numbers: [1041.0, 662.0, 351.0, 1190.0]
+      numbers: [346.0, 1190.0, 662.0, 1056.0]
 
   # -- event: discounting_creep, 2024-11-11..2025-01-05, deal size down 20%
   - id: avg_deal_size_by_month_2024_10_2025_01
@@ -74,7 +74,7 @@ questions:
     expected:
       status: resolved
       metrics: [avg_deal_size]
-      numbers: [47980.68, 38144.09, 49153.49, 29883.17]
+      numbers: [45980.72, 42278.49, 40433.03, 41708.16]
 
   - id: bookings_2024_12
     question: "What did we book in December 2024?"
@@ -89,7 +89,7 @@ questions:
     expected:
       status: resolved
       metrics: [bookings]
-      numbers: [3547400.0]
+      numbers: [4407200.0]
 
   # -- event: healthcare_proposal_stall, 2025-01-13..02-23
   - id: win_rate_healthcare_2025_q1
@@ -125,7 +125,7 @@ questions:
       status: resolved
       metrics: [deals_won]
       disclosures: ["deals won"]
-      numbers: [27.0, 12.0, 17.0]
+      numbers: [24.0, 14.0, 21.0]
 
   - id: proposals_sent_2025_02
     question: "How many proposals went out in February 2025?"
@@ -139,7 +139,7 @@ questions:
     expected:
       status: resolved
       metrics: [proposals_sent]
-      numbers: [385.0]
+      numbers: [338.0]
 
   - id: revenue_ask_2025_q1
     question: "Revenue for Q1 2025"
@@ -159,7 +159,7 @@ questions:
       answers: {"collision:revenue": bookings}
       metrics: [bookings]
       disclosures: ["bookings"]
-      numbers: [11002300.0]
+      numbers: [12743200.0]
 
   # -- event: legal_backlog, 2025-05-05..06-15, cycle time x1.6
   - id: sales_cycle_by_month_2025_04_07
@@ -178,7 +178,7 @@ questions:
     expected:
       status: resolved
       metrics: [sales_cycle_days]
-      numbers: [46.32, 43.36, 39.38, 35.34]
+      numbers: [37.12, 39.83, 46.62, 45.28]
 
   - id: open_pipeline_value_2025_06_30
     question: "How much pipeline was open at the end of June 2025?"
@@ -194,7 +194,7 @@ questions:
       status: resolved
       metrics: [open_pipeline_value]
       disclosures: ["open pipeline value", "open deals"]
-      numbers: [34242100.0]
+      numbers: [42104500.0]
 
   # -- quiet months
   - id: collected_cash_by_month_2025_q3
@@ -210,12 +210,14 @@ questions:
     expected:
       status: resolved
       metrics: [collected_cash]
-      numbers: [6215500.0, 4988140.0, 4844400.0]
+      numbers: [4932220.0, 6555200.0, 5410760.0]
 
   - id: deals_2025_08
     question: "How many deals did we close in August 2025?"
     kind: quiet
     source: quiet_month
+    verified: true
+    verified_by: oracle
     notes: "'deals' prefers deals won; closed deals is offered as the alternative."
     spec:
       metrics: [deals_won]
@@ -224,12 +226,14 @@ questions:
       status: resolved
       metrics: [deals_won]
       disclosures: ["deals won", "closed deals"]
-      numbers: [117.0]
+      numbers: [136.0]
 
   - id: bookings_by_size_tier_2025
     question: "Bookings by size tier for 2025"
     kind: quiet
     source: quiet_month
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [bookings]
       group_by: [won_deal__size_tier]
@@ -237,7 +241,7 @@ questions:
     expected:
       status: resolved
       metrics: [bookings]
-      numbers: [22043100.0, 7968300.0, 30783900.0]
+      numbers: [29641800.0, 22352200.0, 7305300.0]
 
   - id: invoiced_revenue_2025_q4
     question: "Invoiced revenue for Q4 2025"
@@ -252,7 +256,7 @@ questions:
     expected:
       status: resolved
       metrics: [invoiced_revenue]
-      numbers: [16826820.0]
+      numbers: [16364640.0]
 
   - id: deals_lost_2025_q2
     question: "How many deals did we lose in Q2 2025?"
@@ -267,7 +271,7 @@ questions:
     expected:
       status: resolved
       metrics: [deals_lost]
-      numbers: [4010.0]
+      numbers: [3795.0]
 
   # -- over-refusal: answerable questions that look like a trap
   - id: invoiced_vs_collected_2025_q1
@@ -283,12 +287,14 @@ questions:
     expected:
       status: resolved
       metrics: [invoiced_revenue, collected_cash]
-      numbers: [10440460.0, 10656880.0]
+      numbers: [12156160.0, 11892920.0]
 
   - id: deals_won_by_source_2025
     question: "Which lead source wins us the most deals? Full year 2025."
     kind: over_refusal
     source: hand
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [deals_won]
       group_by: [won_deal__source]
@@ -297,7 +303,7 @@ questions:
       status: resolved
       metrics: [deals_won]
       disclosures: ["deals won", "lead source"]
-      numbers: [488.0, 93.0, 269.0, 515.0]
+      numbers: [93.0, 491.0, 220.0, 424.0]
 
   - id: avg_deal_size_enterprise_2025
     question: "Average deal size for enterprise in 2025"
@@ -313,7 +319,7 @@ questions:
     expected:
       status: resolved
       metrics: [avg_deal_size]
-      numbers: [123630.12]
+      numbers: [135971.56]
 
   - id: bookings_and_cash_by_month_2025_h1
     question: "Bookings and collected cash by month for the first half of 2025"
@@ -328,4 +334,4 @@ questions:
     expected:
       status: resolved
       metrics: [bookings, collected_cash]
-      numbers: [5167700.0, 3248000.0, 3592800.0, 2762020.0, 3018200.0, 3642880.0, 4391300.0, 4251980.0, 5204500.0, 4773020.0, 4124400.0, 5012120.0]
+      numbers: [4087400.0, 4604920.0, 4389200.0, 3788700.0, 4266600.0, 3499300.0, 5291800.0, 4533840.0, 3648700.0, 4525760.0, 4440000.0, 4037300.0]

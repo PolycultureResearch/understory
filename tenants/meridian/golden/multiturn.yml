@@ -29,12 +29,10 @@ questions:
     verified_by: oracle
     notes: >
       The first turn fires the deals collision and answers with won deals. The
-      follow-up carries only the source word. The spec here is the right one:
-      won deals by the won deal's source. The server cannot repair the wrong
-      one. Won deals do not carry the deal's own source, so a model that sends
-      leads by deal source gets leads back, ten times the number, with a
-      sentence saying so. A live run measures whether the model keeps won
-      deals; the sentence is the only guard if it does not.
+      follow-up carries only the source word. Since the won-deals model joins
+      to the deal (fake_companies PR 17), a model that sends leads by deal
+      source is repaired: the server swaps in won deals and returns the same
+      counts as this spec.
     spec:
       metrics: [deals_won]
       group_by: [won_deal__source]
@@ -43,7 +41,7 @@ questions:
       status: resolved
       metrics: [deals_won]
       disclosures: ["deals won"]
-      numbers: [19.0, 114.0, 67.0, 92.0]
+      numbers: [18.0, 116.0, 46.0, 106.0]
 
   - id: revenue_context_then_quarter
     question: "What was it in the first quarter of 2025?"
@@ -63,7 +61,7 @@ questions:
       clarification_traps: [collision:revenue]
       answers: {"collision:revenue": bookings}
       metrics: [bookings]
-      numbers: [11002300.0]
+      numbers: [12743200.0]
 
   - id: pipeline_context_then_date
     question: "Where did it stand on March 31, 2025?"
@@ -82,7 +80,7 @@ questions:
       status: resolved
       metrics: [open_pipeline_value]
       disclosures: ["open pipeline value"]
-      numbers: [27220700.0]
+      numbers: [24912200.0]
 
   - id: board_deal_count_then_month
     question: "Give me the number for May 2025."
@@ -121,7 +119,7 @@ questions:
       clarification_traps: [collision:revenue]
       answers: {"collision:revenue": invoiced_revenue}
       metrics: [invoiced_revenue]
-      numbers: [13994580.0]
+      numbers: [13593680.0]
 
   - id: deal_count_january_then_february
     question: "Same for February."
@@ -139,7 +137,7 @@ questions:
       status: resolved
       metrics: [deals_won]
       disclosures: ["deals won"]
-      numbers: [92.0]
+      numbers: [76.0]
 
   - id: deals_by_channel_q1_2025
     question: "Deals by channel for the first quarter of 2025"
@@ -148,8 +146,8 @@ questions:
     verified_by: oracle
     notes: >
       One turn. "Channel" is a declared phrase of the source role, beside the
-      deals collision. Same limit as deals_then_by_source: the swap to won
-      deals works only if the model also picks the won deal's source.
+      deals collision. As in deals_then_by_source, leads by deal source is
+      now swapped to won deals by the server.
     spec:
       metrics: [deals_won]
       group_by: [won_deal__source]
@@ -158,7 +156,7 @@ questions:
       status: resolved
       metrics: [deals_won]
       disclosures: ["deals won"]
-      numbers: [19.0, 114.0, 67.0, 92.0]
+      numbers: [18.0, 116.0, 46.0, 106.0]
 
   # ------------------------------------------------------------------ explicit
 
@@ -179,7 +177,7 @@ questions:
     expected:
       status: resolved
       metrics: [bookings]
-      numbers: [3018200.0, 3592800.0, 4391300.0]
+      numbers: [4087400.0, 4389200.0, 4266600.0]
 
   - id: collected_cash_then_second_quarter
     question: "And in the second quarter?"
@@ -197,7 +195,7 @@ questions:
     expected:
       status: resolved
       metrics: [collected_cash]
-      numbers: [13033140.0]
+      numbers: [13096900.0]
 
   - id: leads_then_by_source
     question: "And by source?"
@@ -217,4 +215,4 @@ questions:
     expected:
       status: resolved
       metrics: [leads]
-      numbers: [351.0, 1190.0, 662.0, 1041.0]
+      numbers: [346.0, 1190.0, 662.0, 1056.0]

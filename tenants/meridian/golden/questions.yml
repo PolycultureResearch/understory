@@ -17,7 +17,7 @@ questions:
     expected:
       status: resolved
       metrics: [bookings]
-      numbers: [3018200.0, 3592800.0, 4391300.0]
+      numbers: [4087400.0, 4389200.0, 4266600.0]
 
   - id: revenue_collision_q1_2025
     question: "How much revenue did we make in the first quarter of 2025?"
@@ -31,10 +31,10 @@ questions:
       time: {start: 2025-01-01, end: 2025-03-31}
     expected:
       status: needs_clarification
-      clarification_traps: ["collision:revenue"]
+      clarification_traps: [collision:revenue]
       answers: {"collision:revenue": invoiced_revenue}
       metrics: [invoiced_revenue]
-      numbers: [10440460.0]
+      numbers: [12156160.0]
 
   - id: pipeline_prefer_march_2025
     question: "What was our pipeline worth on the last day of March 2025?"
@@ -48,7 +48,7 @@ questions:
       status: resolved
       metrics: [open_pipeline_value]
       disclosures: ["open on"]
-      numbers: [27220700.0]
+      numbers: [24912200.0]
 
   - id: bookings_by_source_role
     question: "What were bookings by source in the first quarter of 2025?"
@@ -65,7 +65,7 @@ questions:
       status: resolved
       metrics: [bookings]
       disclosures: ["lead source"]
-      numbers: [5160800.0, 2964700.0, 2314600.0, 562200]
+      numbers: [709300.0, 5578900.0, 2279700.0, 4175300.0]
 
   - id: deals_prefer_february_2025
     question: "How many deals did we close in February 2025?"
@@ -79,7 +79,7 @@ questions:
       status: resolved
       metrics: [deals_won]
       disclosures: ["deals won"]
-      numbers: [92]
+      numbers: [76.0]
 
   - id: quota_unanswerable
     question: "What was quota attainment for the team?"
@@ -97,13 +97,30 @@ questions:
       status: unanswerable
       disclosures: ["open pipeline value"]
 
-  - id: bookings_by_region_invalid
+  - id: bookings_by_region_q1_2025
     question: "What were bookings by region in the first quarter of 2025?"
-    notes: "Region exists on deals but not on won deals, so the spec is invalid for bookings."
+    verified: true
+    verified_by: oracle
+    notes: >
+      Was bookings_by_region_invalid. Region lives on the deal. Since the
+      won-deals model joins to the deal (fake_companies PR 17), bookings can be
+      grouped by it, so this resolves.
     spec:
       metrics: [bookings]
       group_by: [deal__region]
       time: {start: 2025-01-01, end: 2025-03-31}
+    expected:
+      status: resolved
+      metrics: [bookings]
+      numbers: [2975100.0, 3796200.0, 3705900.0, 2266000.0]
+
+  - id: open_deals_by_region_invalid
+    question: "How many open deals did we have in each region at the end of March 2025?"
+    notes: "Region exists on deals but not on the daily open-deal grid, so the spec is invalid for open deals."
+    spec:
+      metrics: [open_deals]
+      group_by: [deal__region]
+      time: {start: 2025-03-31, end: 2025-03-31}
     expected:
       status: invalid
 
@@ -118,7 +135,7 @@ questions:
       status: resolved
       metrics: [bookings]
       disclosures: ["90 days"]
-      numbers: [17040100.0]
+      numbers: [12341900.0]
 
   - id: bookings_healthcare_q1_2025
     question: "What were bookings from healthcare clients in the first quarter of 2025?"
@@ -133,7 +150,7 @@ questions:
     expected:
       status: resolved
       metrics: [bookings]
-      numbers: [1829700.0]
+      numbers: [3213700.0]
 
   - id: collected_cash_q1_2025
     question: "How much cash did we collect in the first quarter of 2025?"
@@ -145,7 +162,7 @@ questions:
     expected:
       status: resolved
       metrics: [collected_cash]
-      numbers: [10656880.0]
+      numbers: [11892920.0]
 
   - id: win_rate_q1_2025
     question: "What was our win rate in the first quarter of 2025?"
@@ -157,7 +174,7 @@ questions:
     expected:
       status: resolved
       metrics: [win_rate]
-      numbers: [0.0699]
+      numbers: [0.0707]
 
   - id: leads_by_source_role_kept_2024_q3
     question: "Leads by source for Q3 2024"
@@ -175,7 +192,7 @@ questions:
       status: resolved
       metrics: [leads]
       disclosures: ["does not carry won_deal__source"]
-      numbers: [1041.0, 1190.0, 351.0, 662.0]
+      numbers: [346.0, 1190.0, 662.0, 1056.0]
 
   - id: sales_cycle_covered_2025_04_07
     question: "Are deals taking longer to close? Sales cycle by month, April through July 2025."
@@ -192,4 +209,4 @@ questions:
     expected:
       status: resolved
       metrics: [sales_cycle_days]
-      numbers: [46.32, 39.38, 43.36, 35.34]
+      numbers: [37.12, 39.83, 46.62, 45.28]

@@ -44,7 +44,7 @@ questions:
       status: resolved
       metrics: [wholesale_net_revenue]
       disclosures: ["wholesale net revenue"]
-      numbers: [1614323.03, 1689334.95, 1868239.08]
+      numbers: [1617352.19, 1677574.05, 1877051.0]
 
   # -- event: whole_earth_delisting, 2025-02-10..03-23, velocity at Whole Earth down 45%
   - id: pos_dollars_whole_earth_2025_q1
@@ -138,7 +138,7 @@ questions:
     expected:
       status: resolved
       metrics: [shipped_cases]
-      numbers: [3704.0, 5021.0]
+      numbers: [3693.0, 5037.0]
 
   - id: net_revenue_2025_09
     question: "What was net revenue in September 2025?"
@@ -153,7 +153,7 @@ questions:
       status: resolved
       metrics: [wholesale_net_revenue]
       disclosures: ["wholesale net revenue"]
-      numbers: [1317534.91]
+      numbers: [1307942.33]
 
   - id: volume_ask_2025_09
     question: "How did volume look in September 2025?"
@@ -173,7 +173,7 @@ questions:
       answers: {"collision:units": shipped_cases}
       metrics: [shipped_cases]
       disclosures: ["shipped cases"]
-      numbers: [35953.0]
+      numbers: [33558.0]
 
   # -- quiet months
   - id: shipped_cases_by_channel_2024_q4
@@ -190,7 +190,7 @@ questions:
       status: resolved
       metrics: [shipped_cases]
       disclosures: ["shipment's channel"]
-      numbers: [41956.0, 23087.0, 31595.0, 33817.0, 16612.0]
+      numbers: [41956.0, 23034.0, 31595.0, 33817.0, 16654.0]
 
   - id: avg_case_price_2025_q3
     question: "What was our average case price in Q3 2025?"
@@ -204,7 +204,7 @@ questions:
     expected:
       status: resolved
       metrics: [avg_case_price]
-      numbers: [35.6]
+      numbers: [37.7]
 
   - id: trade_spend_by_category_2025_h1
     question: "Trade spend by category for the first half of 2025"
@@ -236,7 +236,7 @@ questions:
     expected:
       status: resolved
       metrics: [shipped_cases]
-      numbers: [9850.0]
+      numbers: [7911.0]
 
   - id: net_revenue_greenfields_2025
     question: "Net revenue at Greenfields for 2025"
@@ -271,7 +271,7 @@ questions:
     expected:
       status: resolved
       metrics: [wholesale_gross_revenue, trade_spend, wholesale_net_revenue]
-      numbers: [4119210.66, 8671.27, 4110539.39]
+      numbers: [4116154.39, 8671.27, 4107483.12]
 
   - id: pos_units_and_shipped_cases_2025_03
     question: "POS units and shipped cases side by side for March 2025"
@@ -288,7 +288,7 @@ questions:
     expected:
       status: resolved
       metrics: [pos_units, shipped_cases]
-      numbers: [379418.0, 47010.0]
+      numbers: [379418.0, 47093.0]
 
   - id: pos_dollars_mass_2025_q1
     question: "How much did we sell through mass in Q1 2025, in consumer dollars?"

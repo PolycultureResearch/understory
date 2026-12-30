@@ -36,29 +36,31 @@ from understory.oracle.base import (
     period_end,
     period_start,
 )
-from understory.oracle.check import check_items
+from understory.oracle.check import _governed, _rel_diff, check_items, connect, vertical_of
+from understory.oracle.report import TOLERANCE
 from understory.server.service import Service
-from understory.tenant import tenants_dir
+from understory.tenant import load_tenant, tenants_dir
+from understory.types import MetricSpec
 
 VERTICALS = [cpg_wholesale, b2b_services, retail_dtc, b2c_saas]
 
-# Every disagreement between the semantic layer and the oracle, by tenant and
-# set. Each is written up in knowledge/oracle-disagreements-2026-12-29.md.
-KNOWN_DISAGREEMENTS = {
-    ("meridian", "realistic"): {
-        "deals_2025_08",
-        "bookings_by_size_tier_2025",
-        "deals_won_by_source_2025",
-    },
-    ("alpenglow", "realistic"): {"avg_fulfillment_days_2025_08"},
-    ("white_cube", "trap"): {"mrr_by_month_h1_2025", "active_users_prefer_may_2025"},
-    ("white_cube", "realistic"): {
-        "mrr_by_month_2026_q2",
-        "customer_churn_rate_2026_06",
-        "mrr_2025_01_31",
-        "arpu_2025_07",
-    },
-}
+# Every disagreement between the semantic layer and the oracle on a golden
+# item, by tenant and set. There are none at fake_companies c878f32: the six
+# causes in knowledge/oracle-disagreements-2026-12-29.md were fixed upstream.
+KNOWN_DISAGREEMENTS: dict[tuple[str, str], set[str]] = {}
+
+# Two disagreements remain outside the golden sets. Each is a planted fault
+# that one side reads through and the other does not. They are written up in
+# knowledge/pin-move-2026-12-29.md.
+PLANTED_FAULT_SPLITS = [
+    # Half the stage events for 2025-10-06 to 10-12 are dropped. The governed
+    # closed_deals counts stage events; the oracle also reads the deal row.
+    ("meridian", "closed_deals", date(2025, 10, 6), date(2025, 10, 12)),
+    # 60% of order lines for 2025-09-15 to 09-17 are dropped. The governed
+    # margin_rate divides line margin by order revenue; the oracle divides
+    # line margin by line revenue.
+    ("alpenglow", "margin_rate", date(2025, 9, 1), date(2025, 9, 30)),
+]
 
 
 # --------------------------------------------------------------------------- #
@@ -242,6 +244,28 @@ def test_every_item_is_covered_and_the_disagreements_are_the_known_ones(tenant):
 
 @pytest.mark.fake_db
 @pytest.mark.metricflow
+@pytest.mark.parametrize("case", PLANTED_FAULT_SPLITS, ids=lambda c: f"{c[0]}-{c[1]}")
+def test_the_planted_faults_still_split_the_two_layers(case):
+    """If this fails, upstream changed how the fault is read: update the note."""
+    name, metric, start, end = case
+    service = Service(load_tenant(tenants_dir() / name))
+    conn = connect(service)
+    try:
+        query = Query(start=start, end=end)
+        spec = MetricSpec(metrics=[metric], time={"start": start, "end": end}, question=metric)
+        result = service.warehouse.run(
+            service.semantic.compile(spec).sql, timeout_s=120, row_cap=500
+        )
+        governed = _governed(result, [metric], query)[metric]
+        reference = compute(conn, vertical_of(conn), metric, query)
+        assert _rel_diff(governed[()], reference[()]) > TOLERANCE
+    finally:
+        conn.close()
+        service.close()
+
+
+@pytest.mark.fake_db
+@pytest.mark.metricflow
 def test_verified_is_exactly_where_the_oracle_agrees(tenant):
     service = Service(tenant)
     try:
@@ -375,17 +399,34 @@ def test_the_command_marks_and_strict_catches_a_lost_agreement(tenants, tmp_path
     again = CliRunner().invoke(app, [*args, "--mark", "--strict"])
     assert again.exit_code == 0, again.output
     assert "marked 0 verified, cleared 0" in again.output
-    assert "16/19 agree" in again.output
+    assert "19/19 agree" in again.output
     assert load_golden(golden) == before
 
-    # An item verified by the oracle that the oracle no longer agrees with.
-    set_verified(golden, ["deals_2025_08"], by="oracle")
+    # An item verified by the oracle that the oracle does not agree with: the
+    # week the stage events were dropped (see PLANTED_FAULT_SPLITS).
+    golden.write_text(
+        golden.read_text()
+        + """
+  - id: closed_deals_sync_gap_week
+    question: "How many deals closed in the week of 6 October 2025?"
+    spec:
+      metrics: [closed_deals]
+      time: {start: 2025-10-06, end: 2025-10-12}
+    expected:
+      status: resolved
+      metrics: [closed_deals]
+      numbers: [1.0]
+"""
+    )
+    set_verified(golden, ["closed_deals_sync_gap_week"], by="oracle")
     strict = CliRunner().invoke(app, [*args, "--strict"])
     assert strict.exit_code == 1, strict.output
-    assert "no longer agreeing: realistic/deals_2025_08" in strict.output
+    assert "no longer agreeing: realistic/closed_deals_sync_gap_week" in strict.output
     cleared = CliRunner().invoke(app, [*args, "--mark"])
     assert cleared.exit_code == 0 and "cleared 1" in cleared.output
-    assert load_golden(golden) == before
+    after = load_golden(golden)
+    assert after[:-1] == before
+    assert not after[-1].verified
 
 
 @pytest.mark.fake_db
@@ -398,7 +439,7 @@ def test_the_eval_report_states_the_two_accuracies_apart(tenants, tmp_path):
         with_oracle.output
     )
     assert (
-        "semantic-layer accuracy (governed metric against the raw-table oracle): 16/19 agree"
+        "semantic-layer accuracy (governed metric against the raw-table oracle): 19/19 agree"
         in with_oracle.output
     )
     without = CliRunner().invoke(app, [*args, "--no-oracle"])

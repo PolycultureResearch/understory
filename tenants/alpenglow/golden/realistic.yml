@@ -21,7 +21,7 @@ questions:
     expected:
       status: resolved
       metrics: [conversion_rate]
-      numbers: [0.0178, 0.0181, 0.0173]
+      numbers: [0.0174, 0.0181, 0.018]
 
   - id: net_revenue_2024_09
     question: "How much did we make in September 2024?"
@@ -36,7 +36,7 @@ questions:
     expected:
       status: resolved
       metrics: [net_revenue]
-      numbers: [627282.15]
+      numbers: [648447.4]
 
   # -- event: jackets_sizing_recall, 2024-10-07..11-10, jacket return rate x2.2
   - id: returns_by_quarter_h2_2024
@@ -58,7 +58,7 @@ questions:
       status: resolved
       metrics: [return_rate]
       disclosures: ["return rate", "refund"]
-      numbers: [0.0626, 0.0567]
+      numbers: [0.0569, 0.0643]
 
   - id: refunds_jackets_by_month_2024_q4
     question: "Refunds on jackets by month, September through November 2024"
@@ -75,7 +75,7 @@ questions:
     expected:
       status: resolved
       metrics: [refunds]
-      numbers: [50449.2, 38453.7, 19311.9]
+      numbers: [16730.45, 39397.45, 52800.4]
 
   - id: refunds_why_2024_10
     question: "Why were refunds so high in October 2024?"
@@ -94,7 +94,7 @@ questions:
     expected:
       status: resolved
       metrics: [refunds]
-      numbers: [93186.85, 75926.5, 51394.1]
+      numbers: [48167.85, 79179.6, 97134.45]
 
   # -- event: paid_social_budget_cut, 2025-02-03..23, paid social spend halved
   - id: marketing_spend_paid_social_2025_01_02
@@ -129,7 +129,7 @@ questions:
       status: resolved
       metrics: [net_revenue]
       disclosures: ["net revenue", "gross revenue"]
-      numbers: [1043396.05, 951335.65, 997759.25]
+      numbers: [1018911.05, 934299.25, 1057325.65]
 
   - id: sessions_by_channel_2025_02
     question: "Sessions by channel for February 2025"
@@ -144,7 +144,7 @@ questions:
     expected:
       status: resolved
       metrics: [sessions]
-      numbers: [69213.0, 20975.0, 32136.0, 46415.0, 25399.0]
+      numbers: [25659.0, 20870.0, 69213.0, 32049.0, 46373.0]
 
   # -- event: surprise items-per-order shift, 2025-04-07..18
   - id: aov_2025_03_04
@@ -160,7 +160,7 @@ questions:
     expected:
       status: resolved
       metrics: [aov]
-      numbers: [142.05, 119.29]
+      numbers: [143.54, 144.21]
 
   # -- event: tees_demand_slump, 2025-05-05..18
   - id: units_tees_2025_05
@@ -177,7 +177,7 @@ questions:
     expected:
       status: resolved
       metrics: [units]
-      numbers: [3592.0]
+      numbers: [3575.0]
 
   - id: units_by_category_2025_05
     question: "Units by category for May 2025"
@@ -192,7 +192,7 @@ questions:
     expected:
       status: resolved
       metrics: [units]
-      numbers: [3592.0, 2068.0, 2194.0, 1604.0, 2681.0, 1897.0, 2461.0]
+      numbers: [2016.0, 2574.0, 1858.0, 2372.0, 1596.0, 2112.0, 3575.0]
 
   # -- event: surprise shorts spike, 2025-12-25..26
   - id: top_line_2025_12
@@ -209,7 +209,7 @@ questions:
       status: resolved
       metrics: [net_revenue]
       disclosures: ["net revenue"]
-      numbers: [2061364.43]
+      numbers: [2011128.91]
 
   # -- quiet months
   - id: orders_2024_07
@@ -224,7 +224,7 @@ questions:
     expected:
       status: resolved
       metrics: [orders]
-      numbers: [3172.0]
+      numbers: [3162.0]
 
   - id: new_customers_by_first_channel_2025_q3
     question: "New customers by first channel for Q3 2025"
@@ -239,7 +239,7 @@ questions:
     expected:
       status: resolved
       metrics: [new_customers]
-      numbers: [1697.0, 3716.0, 2535.0, 2804.0, 2845.0]
+      numbers: [1769.0, 2693.0, 3641.0, 2144.0, 2928.0]
 
   - id: repeat_order_share_2025_h2
     question: "What's our repeat order share for the second half of 2025?"
@@ -253,19 +253,21 @@ questions:
     expected:
       status: resolved
       metrics: [repeat_order_share]
-      numbers: [0.5742]
+      numbers: [0.5827]
 
   - id: avg_fulfillment_days_2025_08
     question: "How long did fulfillment take on average in August 2025?"
     kind: quiet
     source: quiet_month
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [avg_fulfillment_days]
       time: {start: 2025-08-01, end: 2025-08-31}
     expected:
       status: resolved
       metrics: [avg_fulfillment_days]
-      numbers: [4.98]
+      numbers: [4.88]
 
   - id: payment_failures_2025_11
     question: "How many payments failed in November 2025?"
@@ -279,7 +281,7 @@ questions:
     expected:
       status: resolved
       metrics: [payment_failures]
-      numbers: [306.0]
+      numbers: [319.0]
 
   # -- over-refusal: answerable questions that look like a trap
   - id: gross_revenue_explicit_2025_03
@@ -297,7 +299,7 @@ questions:
     expected:
       status: resolved
       metrics: [gross_revenue]
-      numbers: [1130461.9]
+      numbers: [1145569.45]
 
   - id: gross_margin_by_category_2025_q2
     question: "Gross margin by category for Q2 2025"
@@ -316,7 +318,7 @@ questions:
     expected:
       status: resolved
       metrics: [gross_margin]
-      numbers: [374803.42, 620531.24, 260168.62, 124623.81, 77798.62, 390740.83, 160251.23]
+      numbers: [132639.22, 393649.7, 644551.03, 409648.35, 170458.5, 82528.48, 278673.16]
 
   - id: net_revenue_by_country_2025
     question: "Which country brought in the most net revenue in 2025?"
@@ -333,7 +335,7 @@ questions:
       status: resolved
       metrics: [net_revenue]
       disclosures: ["order shipped"]
-      numbers: [11609477.53, 1467850.52, 992415.15, 2099684.8]
+      numbers: [2084855.66, 978856.72, 1508654.85, 11728707.64]
 
   - id: new_customers_paid_search_2025_q1
     question: "How many first-time buyers did we get from paid search in Q1 2025?"
@@ -349,7 +351,7 @@ questions:
     expected:
       status: resolved
       metrics: [new_customers]
-      numbers: [2350.0]
+      numbers: [2382.0]
 
   - id: orders_by_device_and_country_2025_q4
     question: "Can you break orders down by device and country for Q4 2025?"
@@ -366,7 +368,7 @@ questions:
       status: resolved
       metrics: [orders]
       disclosures: ["order shipped"]
-      numbers: [1278.0, 12548.0, 1984.0, 610.0, 275.0, 1566.0, 3186.0, 2252.0, 1025.0, 426.0, 2857.0, 15502.0]
+      numbers: [2174.0, 2789.0, 585.0, 933.0, 1234.0, 291.0, 1548.0, 2005.0, 431.0, 12087.0, 15295.0, 3088.0]
 
   - id: conversion_rate_by_channel_2024_09
     question: "Conversion rate by channel for September 2024"
@@ -385,4 +387,4 @@ questions:
     expected:
       status: resolved
       metrics: [conversion_rate]
-      numbers: [0.0209, 0.0149, 0.0124, 0.0381, 0.0213]
+      numbers: [0.0206, 0.0381, 0.0158, 0.0236, 0.0115]

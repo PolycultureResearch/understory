@@ -54,8 +54,8 @@ def test_a_failed_item_fails_the_command(alpenglow_db, tmp_path, monkeypatch):
     tenant = _copy(tmp_path)
     golden = tenant / "golden" / "realistic.yml"
     text = golden.read_text()
-    assert "numbers: [627282.15]" in text
-    golden.write_text(text.replace("numbers: [627282.15]", "numbers: [1.0]"))
+    assert "numbers: [648447.4]" in text
+    golden.write_text(text.replace("numbers: [648447.4]", "numbers: [1.0]"))
     args = ["eval", "--tenant", str(tenant), "--deterministic", "--set", "realistic", "--no-write"]
     result = CliRunner().invoke(app, args)
     assert result.exit_code == 1, result.output
