@@ -41,7 +41,6 @@ jobs:
       FAKE_COMPANIES_DIR: ${{ github.workspace }}/fake_companies
       # A test that would skip for missing data fails, so the job cannot pass empty.
       UNDERSTORY_REQUIRE_FAKE_DB: "1"
-      UNDERSTORY_LOG_DIR: ${{ runner.temp }}/understory-log
       DO_NOT_TRACK: "1"
     steps:
       - uses: actions/checkout@v4
