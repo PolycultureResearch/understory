@@ -59,6 +59,7 @@ from pydantic_ai.models import Model
 from understory.harness.agent import DEFAULT_MODEL, Turn, model_id, provider_for, run_question
 from understory.harness.golden import GoldenItem
 from understory.harness.replay import Bypass, SentQuery, replay_conversation
+from understory.oracle.report import OracleReport
 from understory.server.service import Service
 from understory.server.session import extract_numbers
 
@@ -193,6 +194,10 @@ class EvalReport(BaseModel):
     started_at: datetime
     finished_at: datetime
     items: list[ItemScore] = Field(default_factory=list)
+    oracle: OracleReport | None = None
+    """The same items checked against the raw-table oracle, when the warehouse
+    has one. Semantic-layer accuracy: the governed metric against the truth.
+    Everything else in this report is measured against the semantic layer."""
 
     @property
     def label(self) -> str:
@@ -381,6 +386,13 @@ class EvalReport(BaseModel):
             f" | asks {s['asks_returned']}, abandoned {_pct(s['abandonment_rate'])}"
             f" | {s['duration_s']}s\n\n"
         )
+        if self.oracle is not None:
+            against = (
+                "regression (the semantic layer against its own snapshot)"
+                if self.mode == "deterministic"
+                else "agent fidelity (the reply's numbers against the semantic layer)"
+            )
+            head += f"{against}: answer {_pct(s['answer_rate'])}\n{self.oracle.headline()}\n\n"
         if "input_tokens" in s:
             head += (
                 f"tokens in {s['input_tokens']:,} (cache read {s['cache_read_tokens']:,}, "
@@ -499,15 +511,24 @@ def compare_replay(reports: list[EvalReport]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def write_report(report: EvalReport, tenant_root: Path) -> Path:
+def write_report(report: EvalReport, tenant_root: Path, golden_set: str | None = None) -> Path:
     """Write the JSON report under `<tenant>/.evals/`. Returns the path.
 
-    A BYO run carries `-byo` in its name so the two modes sit side by side.
+    A BYO run carries `-byo` in its name so the two modes sit side by side, and
+    the set's name follows when given. A deterministic run takes well under a
+    second, so two of them can start in the same one: a name already taken
+    gets a counter, and no report overwrites another.
     """
     stamp = report.started_at.strftime("%Y%m%dT%H%M%SZ")
     suffix = "" if report.mode == "deterministic" else f"-{_slug(report.label)}"
-    name = f"{stamp}-{_slug(report.model)}{suffix}.json"
-    out = Path(tenant_root) / ".evals" / name
+    if golden_set:
+        suffix += f"-{_slug(golden_set)}"
+    stem = f"{stamp}-{_slug(report.model)}{suffix}"
+    out = Path(tenant_root) / ".evals" / f"{stem}.json"
+    n = 1
+    while out.exists():
+        n += 1
+        out = out.with_name(f"{stem}-{n}.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(report.model_dump_json(indent=2))
     return out

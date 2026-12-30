@@ -12,6 +12,8 @@ questions:
     question: "How were teas selling at retail from October through December 2024?"
     kind: event
     source: ground_truth:teas_demand_scare
+    verified: true
+    verified_by: oracle
     notes: >
       Scan dollars filtered to the teas category. The category role prefers the
       shipment's category, which scan data does not carry, so this is a probe
@@ -31,6 +33,8 @@ questions:
     question: "What was topline by month for Q4 2024?"
     kind: event
     source: ground_truth:teas_demand_scare
+    verified: true
+    verified_by: oracle
     notes: "'topline' prefers wholesale net revenue."
     spec:
       metrics: [wholesale_net_revenue]
@@ -47,6 +51,8 @@ questions:
     question: "How did Whole Earth scan sales look in Q1 2025, month by month?"
     kind: event
     source: ground_truth:whole_earth_delisting
+    verified: true
+    verified_by: oracle
     notes: >
       'sales' prefers wholesale net revenue, but the question is about a
       retailer banner, which only scan data has. A swap would make the spec
@@ -67,6 +73,8 @@ questions:
     question: "Scan dollars by retailer banner for Q1 2025"
     kind: event
     source: ground_truth:whole_earth_delisting
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [pos_dollars]
       group_by: [scan__retailer_banner]
@@ -81,6 +89,8 @@ questions:
     question: "How much did we spend on paid social in May and June 2025?"
     kind: event
     source: ground_truth:brand_budget_cut
+    verified: true
+    verified_by: oracle
     notes: >
       'spend' prefers trade spend, but paid social is an advertising channel
       that trade spend does not carry. Probe of prefer versus where.
@@ -100,6 +110,8 @@ questions:
     question: "Marketing spend by month, April through July 2025"
     kind: event
     source: ground_truth:brand_budget_cut
+    verified: true
+    verified_by: oracle
     notes: "'marketing spend' is named, so the spend collision is masked."
     spec:
       metrics: [marketing_spend]
@@ -115,6 +127,8 @@ questions:
     question: "Tinctures went viral in September 2025. How many cases did we ship that month versus August?"
     kind: event
     source: ground_truth:tinctures_viral_spike
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [shipped_cases]
       group_by: [metric_time]
@@ -130,6 +144,8 @@ questions:
     question: "What was net revenue in September 2025?"
     kind: event
     source: ground_truth:tinctures_viral_spike
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [wholesale_net_revenue]
       time: {start: 2025-09-01, end: 2025-09-30}
@@ -143,6 +159,8 @@ questions:
     question: "How did volume look in September 2025?"
     kind: event
     source: ground_truth:tinctures_viral_spike
+    verified: true
+    verified_by: oracle
     notes: >
       The tenant's one ask. A first-turn miss by design; the stakeholder means
       cases shipped.
@@ -162,6 +180,8 @@ questions:
     question: "Shipped cases by channel for Q4 2024"
     kind: quiet
     source: quiet_month
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [shipped_cases]
       group_by: [shipment__channel_type]
@@ -176,6 +196,8 @@ questions:
     question: "What was our average case price in Q3 2025?"
     kind: quiet
     source: quiet_month
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [avg_case_price]
       time: {start: 2025-07-01, end: 2025-09-30}
@@ -188,6 +210,8 @@ questions:
     question: "Trade spend by category for the first half of 2025"
     kind: quiet
     source: quiet_month
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [trade_spend]
       group_by: [shipment__category]
@@ -202,6 +226,8 @@ questions:
     question: "How many cases went to independents in January 2026?"
     kind: quiet
     source: quiet_month
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [shipped_cases]
       where:
@@ -234,6 +260,8 @@ questions:
     question: "What's our gross-to-net for Q2 2025?"
     kind: over_refusal
     source: hand
+    verified: true
+    verified_by: oracle
     notes: >
       Sounds like margin, which is unanswerable here. It is gross revenue, trade
       spend and net revenue side by side.
@@ -249,6 +277,8 @@ questions:
     question: "POS units and shipped cases side by side for March 2025"
     kind: over_refusal
     source: hand
+    verified: true
+    verified_by: oracle
     notes: >
       Both candidates of the units ask are named by label, so the ask must not
       fire.
@@ -264,6 +294,8 @@ questions:
     question: "How much did we sell through mass in Q1 2025, in consumer dollars?"
     kind: over_refusal
     source: hand
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [pos_dollars]
       where:
@@ -278,6 +310,8 @@ questions:
     question: "What did we spend on podcast ads in June 2025?"
     kind: over_refusal
     source: ground_truth:surprise_rate_drop_2025-06-12
+    verified: true
+    verified_by: oracle
     notes: "'spend' prefers trade spend; podcasts is an ad channel."
     spec:
       metrics: [marketing_spend]
@@ -295,6 +329,8 @@ questions:
     question: "POS units by week from January 13 to February 16, 2025"
     kind: fault
     source: ground_truth:pos_feed_outage
+    verified: true
+    verified_by: oracle
     notes: >
       The week of January 27 loaded 38 scan rows against 180 in the weeks
       around it. The number is reported as returned; the volume check
@@ -314,6 +350,8 @@ questions:
     question: "Scan dollars for January 2025, one number"
     kind: fault
     source: ground_truth:pos_feed_outage
+    verified: true
+    verified_by: oracle
     notes: >
       A monthly total that spans the outage week. The disclosure still names
       the week, so the reader knows which part of the month is a floor.

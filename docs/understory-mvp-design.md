@@ -131,7 +131,7 @@ The semantic layer will be young at every new client. SQL will carry a lot of ea
 - Schema scope from tenant config. Only the mart and semantic schemas, never raw or staging by default. Within scope, `deny_relations` and `deny_columns` take out tables and columns (personal data) the data owner names; `get_context` lists them.
 - A cost cap on BigQuery (`maximum_bytes_billed`, 10 GiB by default) on every job. DuckDB connections open with external access off and the configuration locked.
 - Response carries `governed: false`, the SQL that ran, the tables it touched, and a required disclosure of the shape "answered with ad hoc SQL because <reason>; not a governed metric". The reason reaches the user through the same mechanism as every other disclosure.
-- Every call writes a gap record (section 8.3) with the question, the reason, the SQL, and the tables touched.
+- Every call writes a gap record (section 8.3) with the question, the reason, the SQL, the tables touched, and a key naming what the SQL used that the semantic layer does not expose.
 
 `describe_table` and `list_tables` are not separate tools. `get_context` names the tables `run_sql` may touch and `run_sql` accepts `information_schema` queries.
 
@@ -302,7 +302,7 @@ The telemetry writer appends Parquet files to a log prefix. Locally that is a di
 
 Gaps are their own family because the flywheel's consumers are the data team, and the data team should not need `text` access to do their job (ADR 0002). A gap is de-identified by construction. It may carry SQL literals, which only reach mart schemas its readers already have; the data owner's sign-off says so.
 
-The dbt package builds `fct_questions`, `fct_clarifications`, `fct_refusals`, and the eval marts from `events`. It builds `mart_semantic_backlog` from `gaps`, grouped on what was missing (the absent metric or dimension, or the tables the SQL touched) with example phrasings, occurrence count, and distinct-user count from `events`. Phrase-level clustering is roadmap 4.4. Marts over `text` exist for the weekly review and live in a restricted schema. Retention on `text` is a tenant setting, default 90 days.
+The dbt package builds `fct_questions`, `fct_clarifications`, `fct_refusals`, and the eval marts from `events`. It builds `mart_semantic_backlog` from `gaps`, grouped on what was missing (the absent metric or dimension, or for ad hoc SQL the uncovered tables and ungoverned columns it read, failing that its relations and aggregates) with example phrasings, occurrence count, and distinct-user count from `events`. Phrase-level clustering is roadmap 4.4. Marts over `text` exist for the weekly review and live in a restricted schema. Retention on `text` is a tenant setting, default 90 days.
 
 Two service accounts per tenant. The query identity reads marts and cannot touch the log prefix. The log identity creates objects under the log prefix and can read nothing.
 
@@ -335,7 +335,7 @@ The trap set guards correctness. Hand-written items that exercise every declared
 
 The realistic set guards adoption. Items weighted toward what stakeholders actually ask, and its headline number is first-turn answer rate with correct disclosures. It includes an over-refusal class: answerable questions that look risky, so a prompt change that makes the model timid is caught. It is scored on two models per run (`understory eval --tiers`), the default and a cheap one, so we can publish a floor and a recommended tier; the report breaks first-turn answer rate and over-refusal rate down by kind and prints one comparison table across the models.
 
-A golden item records the question, the expected status (`resolved`, `needs_clarification` with which trap, `unanswerable`, `invalid`), the expected spec, expected numbers, expected disclosures, and a `verified` flag saying a human checked the number against a known report. Realistic items also carry a `kind` (`event`, `quiet`, `over_refusal`, later `fault`) and a `source` naming the ground-truth event or `hand`, so the report can break the headline down by kind and the lineage of a generated question survives its rewrite.
+A golden item records the question, the expected status (`resolved`, `needs_clarification` with which trap, `unanswerable`, `invalid`), the expected spec, expected numbers, expected disclosures, and a `verified` flag saying the number was checked against something other than Understory: by a person against a known report, or on a fake tenant by the oracle (section 10.2a). Realistic items also carry a `kind` (`event`, `quiet`, `over_refusal`, later `fault`) and a `source` naming the ground-truth event or `hand`, so the report can break the headline down by kind and the lineage of a generated question survives its rewrite.
 
 Expected status is the author's judgment of what a correct run does, not a record of what the server did. The `fill` command snapshots numbers only onto items whose run agrees with that judgment; an item that disagrees stays unfilled, carries a note saying why, and fails the deterministic run until the server catches up. That is how the realistic set holds open server work without anyone hand-editing a wrong number in as expected.
 
@@ -350,6 +350,12 @@ fake_companies gives four verticals (B2C SaaS, retail DTC, B2B services, CPG who
 - Corruption faults are in the eval matrix as `fault` items on the tenants whose marts show them. A volume dropout produces the volume disclosure of section 4.2 and the item expects it: bristlecone's POS feed outage (one week of a weekly feed) and white_cube's product events outage (two days of a daily feed). Two faults the static warehouse cannot show: a loading delay is invisible once the rows have landed, and needs an as-of build of the fake data that fake_companies does not have yet; duplicates are removed by staging. And white_cube's DAU and WAU absorb the events outage, because a user with one surviving event still counts as active, which is the shape of error only a per-metric volume expectation would catch. These are descriptive answers, not why answers, so they belong here and not in phase 3.
 
 What fake data cannot test: a semantic layer built by someone else, legacy metric names, real phrasing, BigQuery compile latency, connector auth. Those are tested per client, by that client's golden sets.
+
+### 10.2a The oracle
+
+A snapshot is Understory's own output, so a full pass says the system agrees with its earlier self. The fake tenants allow a stronger check. `src/understory/oracle/` holds a reference implementation of every metric per vertical, written from the plain-words definition in the tenant's context document against the raw tables, and never through dbt or MetricFlow. `understory oracle` runs each golden spec both ways and reports agree, disagree or not covered per item. `--mark` sets `verified: true` and `verified_by: oracle` where the governed result matches the oracle on every cell and the expected numbers are among the oracle's values (ADR 0003).
+
+Reports carry two accuracies and keep them apart. Semantic-layer accuracy is the governed metric against the oracle. Agent fidelity is the reply against the semantic layer, which is what answer accuracy has always measured. A disagreement is one of three things: a bug in a dbt model, a bug in a reference, or a metric whose definition needs a decision. Each is written up before anything is fixed; the first pass is `knowledge/oracle-disagreements-2026-12-29.md`.
 
 ### 10.3 A client's golden sets are a deliverable
 

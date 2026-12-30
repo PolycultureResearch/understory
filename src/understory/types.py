@@ -66,6 +66,10 @@ class Catalog(BaseModel):
     dimensions: dict[str, DimensionInfo]
     time_spine: str | None = None
     """Relation of the metricflow time spine, if declared."""
+    columns: dict[str, list[str]] = Field(default_factory=dict)
+    """Governed columns by relation: every column a dimension, measure or entity
+    of a semantic model on that relation is built on, lowercased. A column that
+    is not here is one the semantic layer does not expose."""
 
     def metric(self, name: str) -> MetricInfo | None:
         return self.metrics.get(name)

@@ -121,8 +121,13 @@ class GoldenItem(BaseModel):
     source: str | None = None
     """Where a drafted item came from, e.g. `ground_truth:paid_social_budget_cut`."""
     verified: bool = False
-    """True once a human checked the numbers against a known report. A snapshot
-    taken by running Understory once is `false`: it guards regression, not truth."""
+    """True once the numbers were checked against something other than
+    Understory: a person against a known report, or the raw-table oracle. A
+    snapshot taken by running Understory once is `false`: it guards regression,
+    not truth."""
+    verified_by: Literal["oracle"] | None = None
+    """Set when the oracle did the checking (`understory oracle --mark`). Unset
+    on an item a person verified."""
 
     @property
     def is_open(self) -> bool:

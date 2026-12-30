@@ -58,7 +58,8 @@ Gaps Parquet schema (one row per gap, ADR 0002)
     ts         timestamp[us, tz=UTC]
     kind       string   invalid, unanswerable, or ungoverned_sql
     key        string   what was missing: entity names, the registry phrase,
-                        or the tables the SQL touched. The backlog groups on it
+                        or what the SQL used that the semantic layer does not
+                        expose (guard/gap_key.py). The backlog groups on it
     question   string   nullable
     reason     string   nullable, the refusal message or the model's fallback reason
     sql        string   nullable, the ad hoc SQL that answered instead
@@ -211,7 +212,8 @@ class GapRecord(BaseModel):
     kind: GapKind
     key: str
     """What was missing. Entity names for invalid, the registry phrase for
-    unanswerable, the tables touched for ungoverned SQL."""
+    unanswerable. For ungoverned SQL: the uncovered tables and ungoverned
+    columns it read, or failing that the relations and aggregates."""
     missing: list[str] = Field(default_factory=list)
     question: str | None = None
     spec_json: str | None = None

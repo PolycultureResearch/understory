@@ -440,6 +440,8 @@ def dump_items(items: list[GoldenItem], *, header: str = "") -> str:
             lines.append(f"    source: {item.source}")
         if item.verified:
             lines.append("    verified: true")
+            if item.verified_by:
+                lines.append(f"    verified_by: {item.verified_by}")
         if item.notes:
             lines.append("    notes: >")
             lines.extend(f"      {ln}" for ln in _wrap(item.notes.strip(), 78))
