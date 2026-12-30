@@ -83,5 +83,47 @@ unmeasured until a live run.
 
 Empty pool and a draft with figures lists them and does not say send.
 Empty pool and a refusal draft still says send. After the query is run
-again the same draft passes. The event carries the count. The harness
-hands the review back to the model the way it does for unsourced numbers.
+again the same draft passes. The event carries the count.
+
+## As built
+
+`_review` in `src/understory/server/session.py` lists the figures when the
+pool is empty. `_how_to_read_review` in `service.py` returns the new
+`HOW_TO_READ_REVIEW_REQUERY` for that case:
+
+    This server holds no query results for this conversation, so the figures
+    listed in unsourced are unchecked. Run the query they came from again,
+    then call log_answer with your draft again. A figure the user gave you,
+    or one from get_context, needs no query: if every figure listed is one
+    of those, your next message is this draft.
+
+| draft, empty pool | before | after |
+|---|---|---|
+| "Net revenue was 1,043,396.05." | send it; event records 0 unsourced | figures listed, re-query; event records 1 unsourced |
+| "We have no cost data." | send it | send it |
+| same draft after the query is run again | n/a | pass |
+
+Tests 364 to 368, 1 skipped. Deterministic evals unchanged on all nine sets.
+
+## Left alone on purpose
+
+The harness's closing step hands a review back to the model only for
+`unsourced_numbers`. It does not hand this one back. In the harness the
+pool is never lost, so an empty pool with figures means the model answered
+without querying, and handing it back would change what live evals measure.
+That is worth doing and worth measuring first.
+
+## To measure, with your go-ahead
+
+The trap sets include refusals, which are the drafts most likely to quote a
+figure with an empty pool. One live pass over the four trap sets is 53 items,
+about $2 at October's 3.4 to 4.3 cents an item:
+
+```bash
+for t in alpenglow bristlecone meridian white_cube; do
+  uv run understory eval --tenant tenants/$t --set trap --byo
+done
+```
+
+Compare over-refusal, first-turn rate and extra queries per item with the
+last BYO run. Not run.

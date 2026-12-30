@@ -144,6 +144,34 @@ def test_review_without_results():
     assert review_answer("Anything 123,456", s).status == "no_results_in_session"
 
 
+def test_an_empty_pool_lists_the_figures_it_could_not_check():
+    s = SessionStore().get("restarted")
+    review = review_answer("Net revenue was $1,043,396.05 in March 2025, up 4.7%.", s)
+    assert review.status == "no_results_in_session"
+    assert [n.number for n in review.unsourced] == ["$1,043,396.05", "4.7%"]
+    assert all(not n.sourced for n in review.checked)
+
+
+def test_an_empty_pool_passes_a_draft_with_nothing_to_check():
+    s = SessionStore().get("refusal")
+    for draft in (
+        "We do not have cost data, so I cannot give you a margin.",
+        "Do you mean bookings, invoiced revenue or cash collected for 2025?",
+        "There are 3 ways to read that. Which one?",
+    ):
+        review = review_answer(draft, s)
+        assert review.status == "no_results_in_session"
+        assert review.unsourced == [] and review.checked == []
+
+
+def test_running_the_query_again_makes_the_same_draft_pass():
+    s = SessionStore().get("refilled")
+    draft = "Net revenue was 1,043,396.05."
+    assert review_answer(draft, s).unsourced
+    s.remember("query_metrics", _result([["2025-03", 1043396.05]]))
+    assert review_answer(draft, s).status == "pass"
+
+
 def test_sessions_expire():
     store = SessionStore(ttl_s=0)
     store.get("a")

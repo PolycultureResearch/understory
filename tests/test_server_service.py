@@ -263,3 +263,41 @@ def test_run_sql_cannot_read_the_tenants_personal_data(service, session):
         reason="no customer count by country",
     )
     assert ok.status == Status.resolved, ok
+
+
+def test_a_lost_pool_is_not_a_pass_and_a_second_query_refills_it(service):
+    """A restart, the TTL or a second instance leaves a session with no results."""
+    before = service.sessions.get("before-restart", user_hash="abc")
+    spec = {
+        "metrics": ["net_revenue"],
+        "time": {"start": "2025-03-01", "end": "2025-03-31"},
+        "question": "What was net revenue in March 2025?",
+    }
+    r = service.query_metrics(before, spec)
+    value = next(v for row in r.result.rows for v in row if isinstance(v, int | float))
+    draft = f"Net revenue was {value:,.2f}. " + " ".join(r.required_disclosures)
+    assert service.log_answer(before, draft).status == "pass"
+
+    after = service.sessions.get("after-restart", user_hash="abc")
+    lost = service.log_answer(after, draft)
+    assert lost.status == "no_results_in_session"
+    assert [n.number for n in lost.unsourced] == [f"{value:,.2f}"]
+    assert "Run the query" in lost.how_to_read
+    assert lost.how_to_read != service.log_answer(before, draft).how_to_read
+
+    refusal = service.log_answer(after, "We have no cost data, so I cannot give a margin.")
+    assert refusal.status == "no_results_in_session" and not refusal.unsourced
+    assert refusal.how_to_read == "Your next message is this draft, addressed to the user."
+
+    service.query_metrics(after, spec)
+    assert service.log_answer(after, draft).status == "pass"
+
+    service.telemetry.flush()
+    events = [
+        row
+        for f in Path(service.telemetry.config.events_prefix).rglob("*.parquet")
+        for row in pq.read_table(f).to_pylist()
+        if row["event"] == "answer_logged" and row["session_id"] == after.session_id
+    ]
+    payloads = [row.get("payload") or "" for row in events]
+    assert any('"numbers_unsourced":1' in p.replace(" ", "") for p in payloads), payloads

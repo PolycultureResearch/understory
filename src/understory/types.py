@@ -300,7 +300,9 @@ class NumberCheck(BaseModel):
 class AnswerReview(BaseModel):
     status: Literal["pass", "unsourced_numbers", "missing_disclosures", "no_results_in_session"]
     """`unsourced_numbers` wins when a draft has both problems; the missing
-    disclosures are listed either way."""
+    disclosures are listed either way. `no_results_in_session` means the server
+    holds nothing to check the draft against; the figures it could not check
+    are in `unsourced`, and an empty list there is the only case that passes."""
     checked: list[NumberCheck] = Field(default_factory=list)
     unsourced: list[NumberCheck] = Field(default_factory=list)
     disclosures_present: list[str] = Field(default_factory=list)
