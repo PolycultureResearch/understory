@@ -8,6 +8,8 @@ version: 1
 questions:
   - id: net_revenue_by_month_q1_2025
     question: "What was net revenue by month from January through March 2025?"
+    verified: true
+    verified_by: oracle
     notes: >
       Covered question. The metric is named directly, so the revenue collision
       must not fire: 'net revenue' is masked out before the phrase is matched.
@@ -22,6 +24,8 @@ questions:
 
   - id: sales_prefer_march_2025
     question: "How were sales in March 2025?"
+    verified: true
+    verified_by: oracle
     notes: >
       The tenant's main collision, with the norm policy. 'sales' maps to both
       revenue metrics, net_revenue is preferred, and the disclosure names gross
@@ -37,6 +41,8 @@ questions:
 
   - id: net_revenue_by_country_prefer
     question: "Net revenue by country for the first quarter of 2025"
+    verified: true
+    verified_by: oracle
     notes: >
       Dimension role with a prefer policy. 'country' is ambiguous between the
       customer and the order, order__country wins, and the disclosure says so.
@@ -52,6 +58,8 @@ questions:
 
   - id: margin_collision_q2_2025
     question: "What was our margin in the second quarter of 2025?"
+    verified: true
+    verified_by: oracle
     notes: >
       The tenant's one ask. Dollar margin and margin rate have been confused in
       board decks, so the server stops and the second turn picks the rate.
@@ -67,6 +75,8 @@ questions:
 
   - id: returns_prefer_april_2025
     question: "How did returns look in April 2025?"
+    verified: true
+    verified_by: oracle
     notes: "'returns' prefers the rate; the disclosure offers returned units and refunds."
     spec:
       metrics: [returned_units]
@@ -107,6 +117,8 @@ questions:
 
   - id: orders_no_window
     question: "How many orders have we had?"
+    verified: true
+    verified_by: oracle
     notes: >
       No time window at all. The tenant's default window is preferred and
       disclosed, never asked, so this resolves on the first turn.
@@ -120,6 +132,8 @@ questions:
 
   - id: units_hoodies_h1_2025
     question: "How many units did we sell in the hoodies category in the first half of 2025?"
+    verified: true
+    verified_by: oracle
     notes: "Needs search_dimension_values to learn that the category value is 'hoodies'."
     spec:
       metrics: [units]
@@ -133,6 +147,8 @@ questions:
 
   - id: repeat_order_share_2025
     question: "What share of orders in 2025 came from existing customers?"
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [repeat_order_share]
       time: {start: 2025-01-01, end: 2025-12-31}
