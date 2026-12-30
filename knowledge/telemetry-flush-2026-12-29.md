@@ -61,3 +61,24 @@ healthy family while another family's sink is down. A GCS precondition
 failure on retry counts as written. `close()` with a dead sink returns,
 logs, and does not raise. Two threads flushing at once do not write a
 retried batch twice.
+
+## As built
+
+`src/understory/telemetry/writer.py`: `_Batch`, the retry list, `_bounded`,
+`retained` and `dropped`. The GCS upload is create-only. Tests in
+`tests/test_telemetry.py` under "A write that fails is kept and tried again".
+
+| case | before | after |
+|---|---|---|
+| sink fails twice, then recovers | 2 batches lost | every row written once, oldest first, under the first names |
+| sink down for four flushes, `max_retained=5` | every batch lost | 4 newest rows kept, 4 counted in `dropped` |
+| events sink down, gaps sink healthy | events lost, gaps written | events kept, gaps written |
+| write lands and then raises | (not retried) | retry replaces the same file, one copy |
+
+Tests 364 to 370, 1 skipped. Deterministic evals unchanged on all nine sets.
+
+Not tested against real GCS. The create-only upload is checked with a fake
+client that raises a 412; the real precondition behaviour is documented by
+Google and worth one manual check on the first deploy.
+
+The hosting sentence is in section 7 of the design doc.
