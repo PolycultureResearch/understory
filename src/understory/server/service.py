@@ -21,6 +21,7 @@ from understory.catalog.describe import describe_metric as _describe_metric
 from understory.catalog.describe import list_metrics as _list_metrics
 from understory.catalog.manifest import load_catalog
 from understory.guard import guard_sql
+from understory.guard.gap_key import sql_gap
 from understory.protocols import CompileError, QueryError, SemanticLayer, Warehouse
 from understory.semantic import make_semantic_layer
 from understory.server.session import Session, SessionStore, review_answer
@@ -406,11 +407,15 @@ class Service:
         result_id = session.remember("run_sql", result, disclosures=[disclosure])
         sql_hash = hashlib.sha256(g.sql.encode()).hexdigest()[:16]
         event_id = uuid.uuid4().hex
+        key, missing = sql_gap(
+            g.sql, dialect=self.warehouse.dialect, catalog=self.catalog, relations=g.relations
+        )
         self._gap(
             GapRecord(
                 gap_id=event_id,
                 kind="ungoverned_sql",
-                key=",".join(g.relations) or "sql",
+                key=key,
+                missing=missing,
                 question=question,
                 reason=reason,
                 sql=g.sql,

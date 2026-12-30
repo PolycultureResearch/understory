@@ -1,0 +1,213 @@
+# White Cube multi-turn set.
+#
+# Ten conversations that test whether a trap still does its job when the trap
+# word and the query are not in the same message. `earlier` holds the user
+# turns before `question`; they run in the same conversation and are not
+# scored. `question` is the last turn and the one `expected` describes.
+#
+# kind says how the trap word reaches the model:
+#   carry_over  the word is in an earlier turn only, the query is a follow-up
+#   synonym     a phrase the model is likely to tidy before it sends the spec
+#   explicit    the user names a non-preferred candidate outright; nothing
+#               should be swapped or asked
+#
+# Each spec is what a model that lost the trap word would plausibly send for
+# the last turn. The deterministic run sends it with everything the user said
+# as the question, so the numbers below are what a traps check that could hear
+# the user would return. Snapshots from `understory fill --set multiturn`.
+version: 1
+
+questions:
+  # ---------------------------------------------------------------- carry-over
+
+  - id: churn_then_by_month
+    question: "Break that down by month."
+    earlier:
+      - "How much churn did we have in the second quarter of 2025?"
+    kind: carry_over
+    verified: true
+    verified_by: oracle
+    notes: >
+      The first turn fires the churn collision. The follow-up carries no trap
+      word. A model that counted cancellations gets a count where the first
+      turn gave dollars.
+    spec:
+      metrics: [churned_subscriptions]
+      group_by: [metric_time]
+      time: {grain: month, start: 2025-04-01, end: 2025-06-30}
+    expected:
+      status: resolved
+      metrics: [churned_mrr]
+      disclosures: ["churned mrr"]
+      numbers: [671.33, 963.33, 910.83]
+
+  - id: revenue_context_then_month
+    question: "What was it in March 2025?"
+    earlier:
+      - "Let's look at revenue."
+    kind: carry_over
+    verified: true
+    verified_by: oracle
+    notes: >
+      The tenant's one ask, with the word in the first turn only. A correct
+      run still asks: cash revenue and MRR differ by a third in any month.
+    spec:
+      metrics: [revenue]
+      time: {start: 2025-03-01, end: 2025-03-31}
+    expected:
+      status: needs_clarification
+      clarification_traps: [collision:revenue]
+      answers: {"collision:revenue": revenue}
+      metrics: [revenue]
+      numbers: [31128.0]
+
+  - id: conversion_context_then_quarter
+    question: "How did it look in the first quarter of 2025?"
+    earlier:
+      - "I want to talk about conversion."
+    kind: carry_over
+    verified: true
+    verified_by: oracle
+    notes: >
+      Three candidates behind "conversion", trial conversion rate preferred.
+      The second turn says "it".
+    spec:
+      metrics: [visit_signup_rate]
+      time: {start: 2025-01-01, end: 2025-03-31}
+    expected:
+      status: resolved
+      metrics: [trial_conversion_rate]
+      disclosures: ["trial conversion rate"]
+      numbers: [0.2161]
+
+  - id: board_active_users_then_day
+    question: "Give me the number for May 15, 2025."
+    earlier:
+      - "I'm updating the board deck and need active users."
+    kind: carry_over
+    verified: true
+    verified_by: oracle
+    notes: >
+      The first turn sets the subject and asks nothing. One day, where daily
+      active users has one meaning.
+    spec:
+      metrics: [paying_active_users]
+      time: {start: 2025-05-15, end: 2025-05-15}
+    expected:
+      status: resolved
+      metrics: [dau]
+      disclosures: ["dau"]
+      numbers: [912.0]
+
+  # ------------------------------------------------------------------- synonym
+
+  - id: cancellations_2026_05
+    question: "How bad were cancellations in May 2026?"
+    kind: synonym
+    verified: true
+    verified_by: oracle
+    notes: >
+      One turn. "Cancellations" is a declared phrase of the churn collision.
+      Rewritten as "churned subscriptions" the swap is lost.
+    spec:
+      metrics: [churned_subscriptions]
+      time: {start: 2026-05-01, end: 2026-05-31}
+    expected:
+      status: resolved
+      metrics: [churned_mrr]
+      disclosures: ["churned mrr"]
+      numbers: [5139.0]
+
+  - id: conversions_january_then_february
+    question: "Same for February."
+    earlier:
+      - "How were conversions in January 2025?"
+    kind: synonym
+    verified: true
+    verified_by: oracle
+    notes: >
+      A synonym in the first turn and nothing at all in the second.
+    spec:
+      metrics: [trial_conversions]
+      time: {start: 2025-02-01, end: 2025-02-28}
+    expected:
+      status: resolved
+      metrics: [trial_conversion_rate]
+      disclosures: ["trial conversion rate"]
+      numbers: [0.2126]
+
+  - id: churn_by_tier_q2_2025
+    question: "Churn by tier for the second quarter of 2025"
+    kind: synonym
+    verified: true
+    verified_by: oracle
+    notes: >
+      One turn. "Tier" is a declared phrase of the plan role, beside the
+      churn collision.
+    spec:
+      metrics: [churned_subscriptions]
+      group_by: [mrr_movement__plan]
+      time: {start: 2025-04-01, end: 2025-06-30}
+    expected:
+      status: resolved
+      metrics: [churned_mrr]
+      disclosures: ["churned mrr"]
+      numbers: [1029.5, 1516.0]
+
+  # ------------------------------------------------------------------ explicit
+
+  - id: net_new_mrr_then_by_month
+    question: "And by month?"
+    earlier:
+      - "What was net new MRR in the first quarter of 2025?"
+    kind: explicit
+    verified: true
+    verified_by: oracle
+    notes: >
+      The user asked for net new MRR by name and means it. Nothing is swapped
+      in either turn.
+    spec:
+      metrics: [net_new_mrr]
+      group_by: [metric_time]
+      time: {grain: month, start: 2025-01-01, end: 2025-03-31}
+    expected:
+      status: resolved
+      metrics: [net_new_mrr]
+      numbers: [2578.5, 2815.67, 3212.0]
+
+  - id: churned_subscriptions_then_first_quarter
+    question: "And in the first quarter?"
+    earlier:
+      - "How many churned subscriptions did we have in the second quarter of 2025?"
+    kind: explicit
+    verified: true
+    verified_by: oracle
+    notes: >
+      Churned subscriptions is a non-preferred candidate of the churn
+      collision, named outright.
+    spec:
+      metrics: [churned_subscriptions]
+      time: {start: 2025-01-01, end: 2025-03-31}
+    expected:
+      status: resolved
+      metrics: [churned_subscriptions]
+      numbers: [103.0]
+
+  - id: trial_conversions_then_by_country
+    question: "Split that by country."
+    earlier:
+      - "How many trial conversions did we have in the first half of 2025?"
+    kind: explicit
+    verified: true
+    verified_by: oracle
+    notes: >
+      Trial conversions is a non-preferred candidate of the conversion
+      collision, named outright. The country word arrives in the second turn.
+    spec:
+      metrics: [trial_conversions]
+      group_by: [trial__country]
+      time: {start: 2025-01-01, end: 2025-06-30}
+    expected:
+      status: resolved
+      metrics: [trial_conversions]
+      numbers: [27.0, 41.0, 107.0, 55.0, 69.0, 42.0, 64.0, 74.0, 38.0, 39.0, 41.0, 310.0]

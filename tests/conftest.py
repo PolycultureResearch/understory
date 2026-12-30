@@ -18,6 +18,11 @@ from understory.tenant import TenantConfig, load_tenant, tenants_dir
 TENANTS = ["alpenglow", "white_cube", "meridian", "bristlecone"]
 
 
+REQUIRE_FAKE_DB = bool(os.environ.get("UNDERSTORY_REQUIRE_FAKE_DB"))
+"""Set in the CI job that builds the databases. A test that would skip for
+missing data or a missing `mf` fails there, so the job cannot pass empty."""
+
+
 def _fake_db_available(cfg: TenantConfig) -> bool:
     return cfg.warehouse.type == "duckdb" and Path(cfg.warehouse.path).exists()
 
@@ -40,6 +45,10 @@ def alpenglow(tenants) -> TenantConfig:
 @pytest.fixture(scope="session")
 def alpenglow_db(alpenglow) -> TenantConfig:
     if not _fake_db_available(alpenglow):
+        if REQUIRE_FAKE_DB:
+            pytest.fail(
+                f"UNDERSTORY_REQUIRE_FAKE_DB is set and {alpenglow.warehouse.path} is absent"
+            )
         pytest.skip("fake_companies DuckDB not available")
     return alpenglow
 
@@ -50,6 +59,8 @@ def mf_available() -> bool:
 
 
 def pytest_collection_modifyitems(config, items):
+    if REQUIRE_FAKE_DB:
+        return
     for item in items:
         if "metricflow" in item.keywords and not shutil.which("mf"):
             item.add_marker(pytest.mark.skip(reason="mf CLI not on PATH"))

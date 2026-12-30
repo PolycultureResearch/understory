@@ -23,9 +23,12 @@ family that has anything buffered, to
     <prefix>/dt=YYYY-MM-DD/<YYYYMMDDTHHMMSSffffff>Z-<uuid4>.parquet
 
 There is no asyncio dependency: the thread and lock make the writer safe to
-call from coroutines without awaiting. Failures to write are logged and the
-batch is dropped; nothing raises into the caller. With `config.enabled` False
-every method is a no-op and no thread is started.
+call from coroutines without awaiting. Nothing raises into the caller. A batch
+that fails to write is kept and tried again on the next flush under the same
+object name, so a retry cannot write it twice. Each family keeps at most
+`max_retained` rows awaiting retry; past that the oldest batch is dropped,
+counted in `writer.dropped` and logged. knowledge/telemetry-flush-2026-12-29.md.
+With `config.enabled` False every method is a no-op and no thread is started.
 """
 
 from __future__ import annotations
@@ -37,6 +40,7 @@ import tempfile
 import threading
 import uuid
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -57,6 +61,21 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_FLUSH_INTERVAL_S = 5.0
 DEFAULT_MAX_BUFFER = 500
+DEFAULT_MAX_RETAINED = 20 * DEFAULT_MAX_BUFFER
+"""Rows per family kept for retry after failed writes, before the oldest go."""
+
+FAMILIES = ("events", "text", "gaps")
+
+
+@dataclass
+class _Batch:
+    """Rows that have a name and are not yet written."""
+
+    family: str
+    relative: str
+    table: pa.Table
+    rows: int
+    attempts: int = 0
 
 
 class _LocalSink:
@@ -105,8 +124,21 @@ class _GcsSink:
             local = os.path.join(tmpdir, "batch.parquet")
             pq.write_table(table, local, compression="snappy")
             blob = self._bucket().blob(name)
-            blob.upload_from_filename(local, content_type="application/octet-stream")
+            try:
+                # Create only. The name is unique to the batch, so an object
+                # already there is this batch from an attempt that looked failed.
+                blob.upload_from_filename(
+                    local, content_type="application/octet-stream", if_generation_match=0
+                )
+            except Exception as e:
+                if not _already_there(e):
+                    raise
         return f"gs://{self.bucket_name}/{name}"
+
+
+def _already_there(error: Exception) -> bool:
+    """GCS answers 412 when `if_generation_match=0` meets an existing object."""
+    return getattr(error, "code", None) == 412 or type(error).__name__ == "PreconditionFailed"
 
 
 def _make_sink(prefix: str) -> _LocalSink | _GcsSink:
@@ -129,6 +161,7 @@ class TelemetryWriter:
         *,
         flush_interval_s: float = DEFAULT_FLUSH_INTERVAL_S,
         max_buffer: int = DEFAULT_MAX_BUFFER,
+        max_retained: int = DEFAULT_MAX_RETAINED,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self.config = config
@@ -136,12 +169,18 @@ class TelemetryWriter:
         self.enabled = bool(config.enabled)
         self.flush_interval_s = flush_interval_s
         self.max_buffer = max(1, max_buffer)
+        self.max_retained = max(0, max_retained)
+        self.dropped: dict[str, int] = dict.fromkeys(FAMILIES, 0)
+        """Rows given up on, by family, since the writer started."""
         self._clock = clock or (lambda: datetime.now(UTC))
 
         self._lock = threading.Lock()
         self._events: list[BaseEvent] = []
         self._text: list[TextRecord] = []
         self._gaps: list[GapRecord] = []
+        self._retry: list[_Batch] = []
+        self._flush_lock = threading.Lock()
+        """One flush at a time, so a retried batch is not written by two threads."""
         self._wake = threading.Event()
         self._stop = threading.Event()
         self._closed = False
@@ -149,9 +188,11 @@ class TelemetryWriter:
 
         if not self.enabled:
             return
-        self._events_sink = _make_sink(config.events_prefix)
-        self._text_sink = _make_sink(config.text_prefix)
-        self._gaps_sink = _make_sink(config.resolved_gaps_prefix())
+        self._sinks: dict[str, _LocalSink | _GcsSink] = {
+            "events": _make_sink(config.events_prefix),
+            "text": _make_sink(config.text_prefix),
+            "gaps": _make_sink(config.resolved_gaps_prefix()),
+        }
         self._thread = threading.Thread(
             target=self._run, name=f"understory-telemetry-{tenant}", daemon=True
         )
@@ -225,6 +266,10 @@ class TelemetryWriter:
         if self._thread is not None:
             self._thread.join(timeout=max(self.flush_interval_s, 1.0) + 30.0)
         self.flush()
+        for family, rows in zip(FAMILIES, self.retained, strict=True):
+            if rows:
+                self.dropped[family] += rows
+                logger.error("telemetry: closing with %d %s rows unwritten", rows, family)
 
     def __enter__(self) -> TelemetryWriter:
         return self
@@ -237,6 +282,14 @@ class TelemetryWriter:
         """(events, text records, gap records) buffered. For tests and health checks."""
         with self._lock:
             return len(self._events), len(self._text), len(self._gaps)
+
+    @property
+    def retained(self) -> tuple[int, int, int]:
+        """(events, text, gaps) rows whose write failed and is waiting to be retried."""
+        with self._lock:
+            return tuple(  # type: ignore[return-value]
+                sum(b.rows for b in self._retry if b.family == family) for family in FAMILIES
+            )
 
     # ------------------------------------------------------------------ #
     # Background thread
@@ -252,26 +305,71 @@ class TelemetryWriter:
                 logger.exception("telemetry: background flush failed")
 
     def _flush_once(self) -> None:
-        with self._lock:
-            events, self._events = self._events, []
-            text, self._text = self._text, []
-            gaps, self._gaps = self._gaps, []
-        if events:
-            self._write("events", self._events_sink, events_to_table(events), len(events))
-        if text:
-            self._write("text", self._text_sink, text_to_table(text), len(text))
-        if gaps:
-            self._write("gaps", self._gaps_sink, gaps_to_table(gaps), len(gaps))
+        with self._flush_lock:
+            with self._lock:
+                events, self._events = self._events, []
+                text, self._text = self._text, []
+                gaps, self._gaps = self._gaps, []
+                batches, self._retry = self._retry, []
+            if events:
+                batches.append(self._batch("events", events_to_table(events), len(events)))
+            if text:
+                batches.append(self._batch("text", text_to_table(text), len(text)))
+            if gaps:
+                batches.append(self._batch("gaps", gaps_to_table(gaps), len(gaps)))
 
-    def _write(self, family: str, sink: _LocalSink | _GcsSink, table: pa.Table, n: int) -> None:
-        relative = self._relative_path()
+            failed: list[_Batch] = []
+            down: set[str] = set()
+            for batch in batches:  # oldest first
+                if batch.family in down or not self._write(batch):
+                    # One attempt per family per flush: a sink that is down is
+                    # not asked again until the next interval.
+                    down.add(batch.family)
+                    failed.append(batch)
+            if failed:
+                with self._lock:
+                    self._retry = self._bounded(failed)
+
+    def _batch(self, family: str, table: pa.Table, rows: int) -> _Batch:
+        return _Batch(family, self._relative_path(), table, rows)
+
+    def _write(self, batch: _Batch) -> bool:
         try:
-            where = sink.write(relative, table)
-            logger.debug("telemetry: wrote %d %s rows to %s", n, family, where)
+            where = self._sinks[batch.family].write(batch.relative, batch.table)
         except Exception:
-            # The batch is dropped rather than retried so a broken sink cannot
-            # grow the buffer without bound. The count is in the log line.
-            logger.exception("telemetry: dropping %d %s rows after write failure", n, family)
+            batch.attempts += 1
+            report = logger.exception if batch.attempts == 1 else logger.warning
+            report(
+                "telemetry: %d %s rows not written (attempt %d), kept for retry",
+                batch.rows,
+                batch.family,
+                batch.attempts,
+            )
+            return False
+        logger.debug("telemetry: wrote %d %s rows to %s", batch.rows, batch.family, where)
+        return True
+
+    def _bounded(self, failed: list[_Batch]) -> list[_Batch]:
+        """Drop the oldest batches of a family that holds more than `max_retained` rows."""
+        kept: list[_Batch] = []
+        room = dict.fromkeys(FAMILIES, self.max_retained)
+        for batch in reversed(failed):  # newest first, so the oldest are what go
+            if batch.rows <= room[batch.family]:
+                room[batch.family] -= batch.rows
+                kept.append(batch)
+            else:
+                room[batch.family] = 0
+                self.dropped[batch.family] += batch.rows
+                logger.error(
+                    "telemetry: dropping %d %s rows after %d failed writes; "
+                    "more than %d rows were waiting",
+                    batch.rows,
+                    batch.family,
+                    batch.attempts,
+                    self.max_retained,
+                )
+        kept.reverse()
+        return kept
 
     def _relative_path(self) -> str:
         now = self._clock()
