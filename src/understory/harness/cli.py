@@ -148,6 +148,11 @@ def eval_command(
     ),
     force: bool = typer.Option(False, "--force", help="Start even when the credit looks short."),
     write: bool = typer.Option(True, help="Write the JSON report under <tenant>/.evals/."),
+    oracle: bool = typer.Option(
+        True,
+        "--oracle/--no-oracle",
+        help="Also check the items against the raw-table oracle, when the warehouse has one.",
+    ),
 ) -> None:
     """Run a tenant's golden set and print the summary."""
     from understory.harness.agent import DEFAULT_MODEL, TIERS
@@ -215,6 +220,13 @@ def eval_command(
                         repeat=repeat,
                     )
                 )
+        if oracle:
+            from understory.oracle.check import check_items
+
+            checked = check_items(service, items)
+            if checked.vertical is not None:
+                for report in reports:
+                    report.oracle = checked
     except BudgetError as e:
         typer.echo(f"refusing to start: {e}")
         raise typer.Exit(2) from e
@@ -224,7 +236,7 @@ def eval_command(
     for report in reports:
         typer.echo(report.markdown())
         if write:
-            path = write_report(report, cfg.root)
+            path = write_report(report, cfg.root, golden_set)
             typer.echo(f"report: {path}")
     if len(reports) > 1:
         typer.echo(compare(reports))
@@ -382,6 +394,68 @@ def promote_gaps_command(
     typer.echo(f"{len(added)} new, {len(items) - len(added)} already there -> {target}")
     for item in added:
         typer.echo(f"  {item.id}: {item.question}")
+
+
+@app.command("oracle")
+def oracle_command(
+    tenant: Path = tenant_option(),
+    golden_set: str = typer.Option(
+        "all", "--set", "-s", help="'trap', 'realistic', 'multiturn', or 'all' that exist."
+    ),
+    mark: bool = typer.Option(
+        False,
+        "--mark",
+        help="Set verified on the items the oracle agrees with, and clear it on items "
+        "it verified before and no longer agrees with.",
+    ),
+    strict: bool = typer.Option(
+        False, "--strict", help="Exit 1 when an item the oracle verified no longer agrees."
+    ),
+) -> None:
+    """Check golden numbers against raw tables, without dbt or MetricFlow."""
+    from understory.harness.authoring import set_verified
+    from understory.harness.golden import load_golden, split_open
+    from understory.oracle.check import check_items
+    from understory.server.service import Service
+    from understory.tenant import load_tenant
+
+    cfg = load_tenant(tenant)
+    names = ["trap", "realistic", "multiturn"] if golden_set == "all" else [golden_set]
+    paths = {n: cfg.golden_set_path(n) for n in names}
+    if golden_set != "all" and not paths[golden_set].exists():
+        typer.echo(f"{cfg.name}: no golden set at {paths[golden_set]}")
+        raise typer.Exit(1)
+
+    broken: list[str] = []
+    service = Service(cfg)
+    try:
+        for name, path in paths.items():
+            if not path.exists():
+                continue
+            items, _ = split_open(load_golden(path))
+            report = check_items(service, items)
+            if report.vertical is None:
+                typer.echo(f"{cfg.name}: the oracle has no reference for this warehouse")
+                raise typer.Exit(1)
+            typer.echo(report.markdown().replace(" - oracle - ", f" - {name} - oracle - ", 1))
+            by_oracle = {i.id for i in items if i.verified_by == "oracle"}
+            lost = [c.id for c in report.items if c.id in by_oracle and not c.verifiable]
+            broken += [f"{name}/{i}" for i in lost]
+            if mark:
+                # A person's verification is never touched.
+                new = [c.id for c in report.items if c.verifiable and not c.verified]
+                if new:
+                    set_verified(path, new, by="oracle")
+                if lost:
+                    set_verified(path, lost, value=False)
+                typer.echo(f"marked {len(new)} verified, cleared {len(lost)} -> {path}")
+            typer.echo("")
+    finally:
+        service.close()
+    if broken:
+        typer.echo(f"verified by the oracle and no longer agreeing: {', '.join(broken)}")
+        if strict:
+            raise typer.Exit(1)
 
 
 @app.command("verify")
