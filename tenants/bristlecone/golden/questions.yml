@@ -7,6 +7,8 @@ version: 1
 questions:
   - id: net_revenue_by_month_q1_2025
     question: "What was wholesale net revenue by month in the first quarter of 2025?"
+    verified: true
+    verified_by: oracle
     notes: "Covered question: naming the metric masks the revenue collision."
     spec:
       metrics: [wholesale_net_revenue]
@@ -19,6 +21,8 @@ questions:
 
   - id: volume_collision_march_2025
     question: "How did volume look in March 2025?"
+    verified: true
+    verified_by: oracle
     notes: >
       The tenant's one ask: consumer scan units against wholesale cases
       shipped. They measure different things at different grains.
@@ -34,6 +38,8 @@ questions:
 
   - id: topline_prefer_march_2025
     question: "What was our topline in March 2025?"
+    verified: true
+    verified_by: oracle
     notes: "'topline' has a prefer policy, so it resolves to net revenue with a disclosure."
     spec:
       metrics: [wholesale_gross_revenue]
@@ -46,6 +52,8 @@ questions:
 
   - id: cases_by_category_role
     question: "What were shipped cases by category in the first quarter of 2025?"
+    verified: true
+    verified_by: oracle
     notes: >
       Dimension role with a prefer policy: category exists on shipments and on
       scan data, the shipment's wins, and the disclosure says so.
@@ -61,6 +69,8 @@ questions:
 
   - id: spend_prefer_q1_2025
     question: "How much did we spend in the first quarter of 2025?"
+    verified: true
+    verified_by: oracle
     notes: "'spend' prefers trade spend; the disclosure offers marketing spend."
     spec:
       metrics: [marketing_spend]
@@ -100,6 +110,8 @@ questions:
 
   - id: cases_no_window
     question: "How many cases did we ship?"
+    verified: true
+    verified_by: oracle
     notes: "No window. The tenant's 90 day default is preferred and disclosed."
     spec:
       metrics: [shipped_cases]
@@ -111,6 +123,8 @@ questions:
 
   - id: pos_units_greenfields_h1_2025
     question: "What were total POS units at greenfields between January and June 2025?"
+    verified: true
+    verified_by: oracle
     notes: "Needs search_dimension_values to learn the retailer banner values."
     spec:
       metrics: [pos_units]
@@ -124,6 +138,8 @@ questions:
 
   - id: trade_spend_by_month_q1_2025
     question: "What was trade spend by month in the first quarter of 2025?"
+    verified: true
+    verified_by: oracle
     notes: "'trade spend' is a candidate name, so the spend collision is masked out."
     spec:
       metrics: [trade_spend]
@@ -136,6 +152,8 @@ questions:
 
   - id: avg_case_price_q1_2025
     question: "What was the realized average price per shipped case in the first quarter of 2025?"
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [avg_case_price]
       time: {start: 2025-01-01, end: 2025-03-31}
@@ -146,6 +164,8 @@ questions:
 
   - id: scan_sales_whole_earth_2025_q1
     question: "How did Whole Earth scan sales look in Q1 2025, month by month?"
+    verified: true
+    verified_by: oracle
     notes: >
       Prefer bounded by a where clause. 'sales' prefers wholesale net revenue,
       but the filter is on a retailer banner, which only scan data carries. The
@@ -164,6 +184,8 @@ questions:
 
   - id: scan_sales_by_banner_2025_q1
     question: "Scan sales by retailer banner for Q1 2025"
+    verified: true
+    verified_by: oracle
     notes: "Prefer bounded by a group by: the banner is only on scan data."
     spec:
       metrics: [pos_dollars]

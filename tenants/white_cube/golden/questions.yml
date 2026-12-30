@@ -7,6 +7,8 @@ version: 1
 questions:
   - id: net_new_mrr_by_month_q1_2025
     question: "What was net new MRR by month in the first quarter of 2025?"
+    verified: true
+    verified_by: oracle
     notes: >
       Covered question. 'net new mrr' is a candidate of the mrr collision, so it
       is masked before the phrase is matched and the collision must not fire.
@@ -21,6 +23,8 @@ questions:
 
   - id: revenue_collision_march_2025
     question: "How much revenue did we bring in during March 2025?"
+    verified: true
+    verified_by: oracle
     notes: >
       The tenant's one ask: cash revenue against MRR. The second turn picks the
       payments metric.
@@ -48,6 +52,8 @@ questions:
 
   - id: signups_by_country_prefer
     question: "How many signups came from each country in the first quarter of 2025?"
+    verified: true
+    verified_by: oracle
     notes: "Dimension role with a prefer policy; the disclosure names the signup country."
     spec:
       metrics: [signups]
@@ -61,6 +67,8 @@ questions:
 
   - id: churn_prefer_q2_2025
     question: "What was our churn in the second quarter of 2025?"
+    verified: true
+    verified_by: oracle
     notes: "'churn' prefers churned MRR; the disclosure offers subscriptions and the rate."
     spec:
       metrics: [churned_subscriptions]
@@ -112,6 +120,8 @@ questions:
 
   - id: signups_no_window
     question: "How many signups have we had?"
+    verified: true
+    verified_by: oracle
     notes: "No window. The default window is preferred and disclosed, never asked."
     spec:
       metrics: [signups]
@@ -123,6 +133,8 @@ questions:
 
   - id: trials_germany_h1_2025
     question: "How many trials started in Germany in the first half of 2025?"
+    verified: true
+    verified_by: oracle
     notes: "Needs search_dimension_values to learn that Germany is stored as 'DE'."
     spec:
       metrics: [trials_started]
@@ -136,6 +148,8 @@ questions:
 
   - id: trial_conversion_rate_q1_2025
     question: "What was the trial conversion rate for trials started in the first quarter of 2025?"
+    verified: true
+    verified_by: oracle
     notes: "'trial conversion rate' is a candidate name, so the conversion collision is masked."
     spec:
       metrics: [trial_conversion_rate]
@@ -147,6 +161,8 @@ questions:
 
   - id: churn_professional_plan_2026_05
     question: "What did churn look like on the professional plan in May 2026?"
+    verified: true
+    verified_by: oracle
     notes: >
       Dimension role bounded by a where clause. 'plan' prefers the subscription
       day's plan, which churned MRR does not carry; the movement's plan stays.
@@ -164,6 +180,8 @@ questions:
 
   - id: net_new_mrr_as_named_2025_q1
     question: "What's our net new MRR for Q1 2025? Not total MRR, the movement."
+    verified: true
+    verified_by: oracle
     notes: >
       Names the non-preferred candidate and mentions the preferred one. The
       collision leaves net new MRR in place and the disclosure says it was

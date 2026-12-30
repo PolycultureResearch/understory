@@ -110,5 +110,19 @@ Golden questions per tenant weighted toward what stakeholders actually ask, part
 _Avoid_: adoption set, generated set
 
 **Snapshot**:
-Expected numbers taken by running Understory once, recorded with `verified: false`. Guards regression, not truth; a human sets `verified` (`understory verify`) after checking against a known report.
+Expected numbers taken by running Understory once, recorded with `verified: false`. Guards regression, not truth, until it is verified.
 _Avoid_: golden numbers (they are not gold until verified)
+
+**Verified**:
+A property of a golden item: its numbers were checked against something other than Understory. A person checks against a known report (`understory verify`). On a fake tenant the oracle checks against raw tables (`understory oracle --mark`) and the item says `verified_by: oracle`.
+_Avoid_: governed (a governed number can be wrong)
+
+**Oracle**:
+A second implementation of each metric for the fake tenants, written from the plain-words definition against the raw tables fake_companies generates, never through dbt or MetricFlow. One file per vertical. A client tenant has none.
+_Avoid_: oracle replay (that reruns the traps check on a live trace with the user's real words; it is about traps, not numbers)
+
+**Semantic-layer accuracy**:
+The governed metric against the oracle: is the number the semantic layer returns the true one. Reported apart from agent fidelity.
+
+**Agent fidelity**:
+The agent's reply against the semantic layer: did the chatbot pass on the governed number, with its disclosures. Every score before the oracle measured this, or the semantic layer against its own snapshot.

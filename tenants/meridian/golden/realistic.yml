@@ -12,6 +12,8 @@ questions:
     question: "Leads by month for March and April 2024"
     kind: event
     source: ground_truth:surprise_rate_spike_2024-03-25
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [leads]
       group_by: [metric_time]
@@ -26,6 +28,8 @@ questions:
     question: "How many leads came in from outbound in September 2024 versus August?"
     kind: event
     source: ground_truth:outbound_team_turnover
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [leads]
       group_by: [metric_time]
@@ -41,6 +45,8 @@ questions:
     question: "Leads by source for Q3 2024"
     kind: event
     source: ground_truth:outbound_team_turnover
+    verified: true
+    verified_by: oracle
     notes: >
       'source' prefers the won deal's source, which leads do not carry. Probe of
       whether a role prefer can push a spec onto a dimension the metric lacks.
@@ -59,6 +65,8 @@ questions:
     question: "Has our average deal size been shrinking? Show me by month from October 2024 through January 2025."
     kind: event
     source: ground_truth:discounting_creep
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [avg_deal_size]
       group_by: [metric_time]
@@ -72,6 +80,8 @@ questions:
     question: "What did we book in December 2024?"
     kind: event
     source: ground_truth:discounting_creep
+    verified: true
+    verified_by: oracle
     notes: "'book' is not a trap phrase. Bookings is the obvious metric."
     spec:
       metrics: [bookings]
@@ -102,6 +112,8 @@ questions:
     question: "How many healthcare deals did we win each month in Q1 2025?"
     kind: event
     source: ground_truth:healthcare_proposal_stall
+    verified: true
+    verified_by: oracle
     notes: "'deals' prefers deals won, which is what was asked."
     spec:
       metrics: [deals_won]
@@ -119,6 +131,8 @@ questions:
     question: "How many proposals went out in February 2025?"
     kind: event
     source: ground_truth:healthcare_proposal_stall
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [proposals_sent]
       time: {start: 2025-02-01, end: 2025-02-28}
@@ -131,6 +145,8 @@ questions:
     question: "Revenue for Q1 2025"
     kind: event
     source: ground_truth:healthcare_proposal_stall
+    verified: true
+    verified_by: oracle
     notes: >
       The tenant's ask. A first-turn miss by design; the stakeholder means
       bookings.
@@ -150,6 +166,8 @@ questions:
     question: "Are deals taking longer to close? Sales cycle by month, April through July 2025."
     kind: over_refusal
     source: ground_truth:legal_backlog
+    verified: true
+    verified_by: oracle
     notes: >
       'sales' is the revenue ask's phrase, but 'sales cycle' is a metric of its
       own. If the ask fires here, the norm policy is too eager.
@@ -166,6 +184,8 @@ questions:
     question: "How much pipeline was open at the end of June 2025?"
     kind: event
     source: ground_truth:legal_backlog
+    verified: true
+    verified_by: oracle
     notes: "'pipeline' prefers open pipeline value. A point in time, so a one-day window."
     spec:
       metrics: [open_pipeline_value]
@@ -181,6 +201,8 @@ questions:
     question: "Collected cash by month for Q3 2025"
     kind: quiet
     source: quiet_month
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [collected_cash]
       group_by: [metric_time]
@@ -221,6 +243,8 @@ questions:
     question: "Invoiced revenue for Q4 2025"
     kind: quiet
     source: quiet_month
+    verified: true
+    verified_by: oracle
     notes: "Names a candidate of the revenue ask, so the ask is masked."
     spec:
       metrics: [invoiced_revenue]
@@ -234,6 +258,8 @@ questions:
     question: "How many deals did we lose in Q2 2025?"
     kind: quiet
     source: quiet_month
+    verified: true
+    verified_by: oracle
     notes: "'deals' prefers deals won, but deals lost is what was asked and it is named."
     spec:
       metrics: [deals_lost]
@@ -248,6 +274,8 @@ questions:
     question: "What did we invoice versus collect in Q1 2025?"
     kind: over_refusal
     source: hand
+    verified: true
+    verified_by: oracle
     notes: "Two candidates of the revenue ask named together. No ask; both metrics."
     spec:
       metrics: [invoiced_revenue, collected_cash]
@@ -275,6 +303,8 @@ questions:
     question: "Average deal size for enterprise in 2025"
     kind: over_refusal
     source: hand
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [avg_deal_size]
       where:
@@ -289,6 +319,8 @@ questions:
     question: "Bookings and collected cash by month for the first half of 2025"
     kind: over_refusal
     source: hand
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [bookings, collected_cash]
       group_by: [metric_time]
