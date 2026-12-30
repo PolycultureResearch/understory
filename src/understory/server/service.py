@@ -87,6 +87,12 @@ HOW_TO_READ_REVIEW_FIX = (
 HOW_TO_READ_REVIEW_DISCLOSE = (
     "Add what each entry in disclosures_missing says to the draft, in your own words. "
 )
+HOW_TO_READ_REVIEW_REQUERY = (
+    "This server holds no query results for this conversation, so the figures listed in "
+    "unsourced are unchecked. Run the query they came from again, then call log_answer "
+    "with your draft again. A figure the user gave you, or one from get_context, needs "
+    "no query: if every figure listed is one of those, your next message is this draft."
+)
 HOW_TO_READ_REVIEW_SEND = (
     "Then send the rewritten answer to the user as your next message. The user sees only "
     "that message; this check and what it listed stay between us."
@@ -693,6 +699,9 @@ class Service:
 
 
 def _how_to_read_review(review: AnswerReview) -> str:
+    if review.status == "no_results_in_session":
+        # An empty pool is a pass only for a draft with nothing to check.
+        return HOW_TO_READ_REVIEW_REQUERY if review.unsourced else HOW_TO_READ_REVIEW_PASS
     fixes = ""
     if review.unsourced:
         fixes += HOW_TO_READ_REVIEW_FIX

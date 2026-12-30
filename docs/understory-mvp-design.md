@@ -310,7 +310,7 @@ Two service accounts per tenant. The query identity reads marts and cannot touch
 
 The tools are synchronous code behind an async server. Each call runs on a worker thread (a pool of 16), so a query waiting out the warehouse timeout does not stall the tenant's other users.
 
-The server keeps a small in-memory conversation per MCP connection so `log_answer` can check numbers against earlier results. Conversations expire after inactivity and nothing in them is persisted beyond the events already logged. Sessions, for analysis, are reconstructed in dbt from timestamps and `user_hash`.
+The server keeps a small in-memory conversation per MCP connection so `log_answer` can check numbers against earlier results. Conversations expire after inactivity and nothing in them is persisted beyond the events already logged. When a conversation's results are gone (a restart, the expiry, another instance) `log_answer` does not pass a draft with figures: it lists them as unchecked and tells the chatbot to run the query again, which refills the pool. Sessions, for analysis, are reconstructed in dbt from timestamps and `user_hash`.
 
 ## 9. The harness
 

@@ -261,7 +261,17 @@ def _review(draft: str, session: Session, required_disclosures: list[str] | None
         (r.result_id, col, v) for r in stored for col, v in r.numeric_values
     ]
     if not pool:
-        return AnswerReview(status="no_results_in_session")
+        # Nothing to check against: the process restarted, the session expired,
+        # another instance ran the query, or no query was run at all. A draft
+        # with figures is then unchecked, which is not the same as passed.
+        unchecked = [
+            NumberCheck(number=literal, value=value, sourced=False)
+            for literal, value in extract_numbers(draft)
+            if not _is_prose_number(literal, value)
+        ]
+        return AnswerReview(
+            status="no_results_in_session", checked=unchecked, unsourced=list(unchecked)
+        )
 
     checks: list[NumberCheck] = []
     operands: list[float] = []
