@@ -30,10 +30,13 @@ Then, in this repo:
 uv sync --all-extras
 uv run understory check --tenant tenants/alpenglow      # manifest, traps, warehouse, freshness
 uv run understory serve --tenant tenants/alpenglow      # MCP over streamable HTTP at :8000/mcp
-uv run pytest                                            # 323 tests; DuckDB and mf tests skip if data is absent
+uv run pytest                                            # DuckDB and mf tests skip if data is absent
+scripts/deterministic_evals.sh                           # every golden set on every tenant, no model
 ```
 
-CI is minimal while nothing is in production: `ruff` and the tests that need no warehouse. The DuckDB-backed and MetricFlow-backed tests, which include the deterministic evals, run only locally.
+The tenants' manifests and golden snapshots were taken on the fake_companies commit in `.fake-companies-ref`. `scripts/build_fake_companies.sh` generates and builds all four companies from a checkout at that commit.
+
+CI has two jobs. `check` is `ruff` and the tests that need no warehouse, and stays fast. `evals` builds the four fake_companies databases at the pinned commit (cached on that commit), then runs the whole test suite with the DuckDB-backed and MetricFlow-backed tests required, and the deterministic trap, realistic and multi-turn evals on every tenant. It calls no model and holds no API key.
 
 Point any MCP client at `http://127.0.0.1:8000/mcp`. For a chatbot on the internet, run the container and put it behind HTTPS with `auth.mode: static` in `tenant.yml`.
 

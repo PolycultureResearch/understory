@@ -499,15 +499,24 @@ def compare_replay(reports: list[EvalReport]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def write_report(report: EvalReport, tenant_root: Path) -> Path:
+def write_report(report: EvalReport, tenant_root: Path, golden_set: str | None = None) -> Path:
     """Write the JSON report under `<tenant>/.evals/`. Returns the path.
 
-    A BYO run carries `-byo` in its name so the two modes sit side by side.
+    A BYO run carries `-byo` in its name so the two modes sit side by side, and
+    the set's name follows when given. A deterministic run takes well under a
+    second, so two of them can start in the same one: a name already taken
+    gets a counter, and no report overwrites another.
     """
     stamp = report.started_at.strftime("%Y%m%dT%H%M%SZ")
     suffix = "" if report.mode == "deterministic" else f"-{_slug(report.label)}"
-    name = f"{stamp}-{_slug(report.model)}{suffix}.json"
-    out = Path(tenant_root) / ".evals" / name
+    if golden_set:
+        suffix += f"-{_slug(golden_set)}"
+    stem = f"{stamp}-{_slug(report.model)}{suffix}"
+    out = Path(tenant_root) / ".evals" / f"{stem}.json"
+    n = 1
+    while out.exists():
+        n += 1
+        out = out.with_name(f"{stem}-{n}.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(report.model_dump_json(indent=2))
     return out
