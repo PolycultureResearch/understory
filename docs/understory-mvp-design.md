@@ -268,7 +268,7 @@ A tenant is a directory, and it lives in the client's dbt repository next to the
     realistic.yml       # the realistic set, section 10
 ```
 
-Hosting is Polyculture-run for the MVP, one small container per tenant on Cloud Run or a VM, reachable over HTTPS. Clients who require in-cloud deployment get the same image.
+Hosting is Polyculture-run for the MVP, one small container per tenant on Cloud Run or a VM, reachable over HTTPS. Clients who require in-cloud deployment get the same image. The log is buffered in memory and written every five seconds, and a write that fails is retried, so the process has to be allowed to finish: on Cloud Run that means CPU always allocated, a minimum of one instance, and the default SIGTERM grace period so the last flush runs. Rows in memory when a process is killed outright are lost.
 
 ### 7.1 Connector authentication
 

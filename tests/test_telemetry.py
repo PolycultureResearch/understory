@@ -6,6 +6,7 @@ import logging
 import os
 import subprocess
 import sys
+import threading
 import time
 import types
 from datetime import UTC, datetime, timedelta
@@ -259,8 +260,169 @@ def test_write_failure_is_logged_not_raised(tmp_path: Path, caplog):
     writer.emit(ToolCalled(user_hash="u", session_id="s", tool="t", status="ok", latency_ms=1))
     with caplog.at_level(logging.ERROR, logger="understory.telemetry.writer"):
         writer.close()
-    assert any("dropping 1 events rows" in r.getMessage() for r in caplog.records)
+    assert any("closing with 1 events rows unwritten" in r.getMessage() for r in caplog.records)
     assert writer.pending == (0, 0, 0)
+    assert writer.dropped["events"] == 1
+
+
+# --------------------------------------------------------------------------- #
+# A write that fails is kept and tried again
+# --------------------------------------------------------------------------- #
+
+
+class _FlakySink:
+    """Fails the first `failures` writes, then writes to a list."""
+
+    def __init__(self, failures: int) -> None:
+        self.failures = failures
+        self.attempts: list[str] = []
+        self.written: list[tuple[str, int]] = []
+
+    def write(self, relative: str, table) -> str:
+        self.attempts.append(relative)
+        if self.failures:
+            self.failures -= 1
+            raise OSError("bucket unavailable")
+        self.written.append((relative, table.num_rows))
+        return relative
+
+
+def _event(n: int = 1) -> ToolCalled:
+    return ToolCalled(user_hash="u", session_id="s", tool="t", status="ok", latency_ms=n)
+
+
+def _quiet_writer(tmp_path: Path, **kwargs) -> TelemetryWriter:
+    """A writer whose background thread never fires, so the test drives each flush."""
+    return TelemetryWriter(_config(tmp_path), "alpenglow", flush_interval_s=3600, **kwargs)
+
+
+def test_a_failed_batch_is_written_once_when_the_sink_recovers(tmp_path: Path):
+    writer = _quiet_writer(tmp_path)
+    sink = writer._sinks["events"] = _FlakySink(failures=2)
+    try:
+        writer.emit(_event(1))
+        writer.emit(_event(2))
+        writer.flush()
+        assert writer.retained == (2, 0, 0) and sink.written == []
+        writer.emit(_event(3))
+        writer.flush()  # the old batch fails again, the new one waits behind it
+        assert writer.retained == (3, 0, 0)
+        writer.flush()
+        assert writer.retained == (0, 0, 0)
+        assert [rows for _, rows in sink.written] == [2, 1], "oldest first, nothing merged"
+        assert sink.written[0][0] == sink.attempts[0], "the retry keeps the first name"
+        assert len({name for name, _ in sink.written}) == 2
+        assert writer.dropped == {"events": 0, "text": 0, "gaps": 0}
+    finally:
+        writer.close()
+
+
+def test_a_sink_that_stays_down_keeps_a_bounded_number_of_rows(tmp_path: Path, caplog):
+    writer = _quiet_writer(tmp_path, max_retained=5)
+    sink = writer._sinks["events"] = _FlakySink(failures=10**6)
+    try:
+        with caplog.at_level(logging.ERROR, logger="understory.telemetry.writer"):
+            for batch in range(4):
+                writer.emit(_event(batch))
+                writer.emit(_event(batch))
+                writer.flush()
+        assert writer.retained == (4, 0, 0), "two newest batches of two rows fit in five"
+        assert writer.dropped["events"] == 4
+        assert any("dropping 2 events rows" in r.getMessage() for r in caplog.records)
+        # One attempt per flush while the sink is down, however many batches wait.
+        assert len(sink.attempts) == 4
+    finally:
+        writer.close()
+    assert writer.dropped["events"] == 8
+
+
+def test_one_family_down_does_not_hold_up_the_others(tmp_path: Path):
+    writer = _quiet_writer(tmp_path)
+    writer._sinks["events"] = _FlakySink(failures=10**6)
+    try:
+        writer.emit(_event())
+        writer.emit_gap(GapRecord(gap_id="g1", kind="invalid", key="order__promo_code"))
+        writer.flush()
+        assert writer.retained == (1, 0, 0)
+        assert len(_parquet_files(tmp_path / "alpenglow" / "gaps")) == 1
+    finally:
+        writer.close()
+
+
+def test_a_local_retry_replaces_and_does_not_duplicate(tmp_path: Path):
+    writer = _quiet_writer(tmp_path)
+    real = writer._sinks["events"]
+
+    class WritesThenRaises:
+        calls = 0
+
+        def write(self, relative: str, table) -> str:
+            WritesThenRaises.calls += 1
+            where = real.write(relative, table)
+            if WritesThenRaises.calls == 1:
+                raise TimeoutError("the write landed and the answer was lost")
+            return where
+
+    writer._sinks["events"] = WritesThenRaises()
+    try:
+        writer.emit(_event())
+        writer.flush()
+        assert writer.retained == (1, 0, 0)
+        writer.flush()
+        assert writer.retained == (0, 0, 0)
+    finally:
+        writer.close()
+    files = _parquet_files(tmp_path / "alpenglow" / "events")
+    assert len(files) == 1 and pq.read_table(files[0]).num_rows == 1
+
+
+def test_two_flushes_at_once_write_a_batch_once(tmp_path: Path):
+    writer = _quiet_writer(tmp_path)
+    gate = threading.Event()
+
+    class Slow(_FlakySink):
+        def write(self, relative: str, table) -> str:
+            gate.wait(timeout=5)
+            return super().write(relative, table)
+
+    sink = writer._sinks["events"] = Slow(failures=0)
+    try:
+        writer.emit(_event())
+        threads = [threading.Thread(target=writer.flush) for _ in range(2)]
+        for t in threads:
+            t.start()
+        gate.set()
+        for t in threads:
+            t.join(timeout=10)
+        assert [rows for _, rows in sink.written] == [1]
+    finally:
+        writer.close()
+
+
+def test_gcs_precondition_failure_on_retry_counts_as_written(tmp_path: Path, monkeypatch):
+    calls: list[dict] = []
+
+    class PreconditionFailed(Exception):
+        code = 412
+
+    class FakeBlob:
+        def upload_from_filename(self, filename: str, **kwargs) -> None:
+            calls.append(kwargs)
+            raise PreconditionFailed("object exists")
+
+    class FakeClient:
+        def bucket(self, name: str):
+            return types.SimpleNamespace(blob=lambda name: FakeBlob())
+
+    fake = types.ModuleType("google.cloud.storage")
+    fake.Client = FakeClient
+    monkeypatch.setitem(sys.modules, "google.cloud.storage", fake)
+    cfg = LogConfig(events_prefix="gs://b/e", text_prefix="gs://b/t", user_hash_secret="s")
+    writer = TelemetryWriter(cfg, "alpenglow", flush_interval_s=3600)
+    writer.emit(_event())
+    writer.close()
+    assert calls == [{"content_type": "application/octet-stream", "if_generation_match": 0}]
+    assert writer.retained == (0, 0, 0) and writer.dropped["events"] == 0
 
 
 def test_gcs_prefix_uploads_through_mocked_client(tmp_path: Path, monkeypatch):
@@ -270,7 +432,10 @@ def test_gcs_prefix_uploads_through_mocked_client(tmp_path: Path, monkeypatch):
         def __init__(self, bucket: str, name: str) -> None:
             self.bucket, self.name = bucket, name
 
-        def upload_from_filename(self, filename: str, content_type: str | None = None) -> None:
+        def upload_from_filename(
+            self, filename: str, content_type: str | None = None, if_generation_match=None
+        ) -> None:
+            assert if_generation_match == 0, "create only: a retry must not overwrite"
             uploads.append((self.bucket, self.name, Path(filename).read_bytes()))
 
     class FakeBucket:
