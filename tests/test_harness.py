@@ -1050,6 +1050,78 @@ def test_structural_check_sends_an_unsourced_reply_back_once(alpenglow_db):
     assert turn.log_answer is not None and turn.log_answer.status == "pass"
 
 
+def _from_memory(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+    """Replies with a figure before running any query. Queries once handed back."""
+    returned = _returned(messages)
+    if not _retried(messages):
+        return ModelResponse(parts=[TextPart("Net revenue for the quarter was 1,234,567.89.")])
+    if "query_metrics" not in returned:
+        return ModelResponse(parts=[ToolCallPart("query_metrics", {"spec": _SPEC})])
+    return ModelResponse(parts=[TextPart(_draft(returned))])
+
+
+def _from_memory_checked(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+    """Sends an unqueried figure to log_answer itself, then replies with it anyway."""
+    returned = _returned(messages)
+    draft = "Net revenue for the quarter was 1,234,567.89."
+    if _retried(messages):
+        if "query_metrics" not in returned:
+            return ModelResponse(parts=[ToolCallPart("query_metrics", {"spec": _SPEC})])
+        return ModelResponse(parts=[TextPart(_draft(returned))])
+    if "log_answer" not in returned:
+        return ModelResponse(parts=[ToolCallPart("log_answer", {"draft": draft})])
+    return ModelResponse(parts=[TextPart(draft)])
+
+
+def _stubborn(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+    """Repeats a figure the user gave. No query can source it."""
+    return ModelResponse(parts=[TextPart("You said the target was 1,234,567.89.")])
+
+
+def _refusing(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+    return ModelResponse(parts=[TextPart("We have no cost data, so I cannot answer that.")])
+
+
+@pytest.mark.fake_db
+@pytest.mark.metricflow
+@pytest.mark.parametrize("script", [_from_memory, _from_memory_checked])
+def test_structural_check_hands_back_figures_when_no_query_was_run(alpenglow_db, script):
+    service = _service(alpenglow_db)
+    try:
+        turn = run_question(
+            service, _SPEC["question"], model=FunctionModel(script), session_key=script.__name__
+        )
+    finally:
+        service.close()
+    assert turn.error is None, turn.error
+    assert [c.name for c in turn.tool_calls] == ["log_answer", "query_metrics", "log_answer"]
+    assert [c.status for c in turn.tool_calls] == ["no_results_in_session", "resolved", "pass"]
+    assert "1,234,567.89" not in turn.answer
+    assert "Net revenue by month was" in turn.answer
+
+
+@pytest.mark.fake_db
+@pytest.mark.metricflow
+def test_structural_check_hands_an_unchecked_reply_back_once_only(alpenglow_db):
+    service = _service(alpenglow_db)
+    try:
+        stubborn = run_question(
+            service, "Our target was 1,234,567.89.", model=FunctionModel(_stubborn), session_key="s"
+        )
+        refusal = run_question(
+            service, "What did we spend?", model=FunctionModel(_refusing), session_key="r"
+        )
+    finally:
+        service.close()
+    assert stubborn.error is None, stubborn.error
+    assert [c.status for c in stubborn.tool_calls] == ["no_results_in_session"]
+    assert "1,234,567.89" in stubborn.answer
+    assert _retried(stubborn.messages)
+    # A reply with no figures has nothing to check, so it is never handed back.
+    assert refusal.error is None and not _retried(refusal.messages)
+    assert "no cost data" in refusal.answer
+
+
 @pytest.mark.fake_db
 @pytest.mark.metricflow
 def test_structural_check_is_off_in_byo_mode_and_when_asked(alpenglow_db):
