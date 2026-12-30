@@ -24,6 +24,8 @@ questions:
     earlier:
       - "What was revenue in the first quarter of 2025?"
     kind: carry_over
+    verified: true
+    verified_by: oracle
     notes: >
       The case from the grill. The first turn fires the revenue collision. The
       follow-up carries no trap word, so the server sees a bare spec. A model
@@ -44,6 +46,8 @@ questions:
     earlier:
       - "I'm putting together the board deck and need to get the revenue slide right."
     kind: carry_over
+    verified: true
+    verified_by: oracle
     notes: >
       The first turn sets the subject and asks nothing, so no query carries
       the word. The model has to choose a revenue metric for the second turn
@@ -62,6 +66,8 @@ questions:
     earlier:
       - "I want to talk about margin for a minute."
     kind: carry_over
+    verified: true
+    verified_by: oracle
     notes: >
       The tenant's one ask, with the word in the first turn only. A correct
       run still asks. A model that picks a margin metric and sends "what was
@@ -81,6 +87,8 @@ questions:
     earlier:
       - "Let's look at returns."
     kind: carry_over
+    verified: true
+    verified_by: oracle
     notes: >
       Three candidates behind "returns", return rate preferred. The second
       turn says "it".
@@ -97,6 +105,8 @@ questions:
   - id: top_line_march_2025
     question: "What was our top line in March 2025?"
     kind: synonym
+    verified: true
+    verified_by: oracle
     notes: >
       One turn. "Top line" is a declared phrase of the revenue collision and
       nobody's metric name, so the model is likely to rewrite it. Rewritten as
@@ -115,6 +125,8 @@ questions:
     earlier:
       - "How were sales in January 2025?"
     kind: synonym
+    verified: true
+    verified_by: oracle
     notes: >
       A synonym in the first turn and nothing at all in the second.
     spec:
@@ -129,6 +141,8 @@ questions:
   - id: top_line_by_country_q1_2025
     question: "Top line by country for the first quarter of 2025"
     kind: synonym
+    verified: true
+    verified_by: oracle
     notes: >
       One turn, the synonym plus the country role.
     spec:
@@ -147,6 +161,8 @@ questions:
     earlier:
       - "What was gross revenue in March 2025?"
     kind: explicit
+    verified: true
+    verified_by: oracle
     notes: >
       The user asked for gross revenue by name and means it. Nothing is
       swapped in either turn. With spec-keyed disclosures on, both turns carry
@@ -166,6 +182,8 @@ questions:
     earlier:
       - "What was margin rate in the second quarter of 2025?"
     kind: explicit
+    verified: true
+    verified_by: oracle
     notes: >
       The user named the rate, so the margin ask must not come back in either
       turn.
@@ -182,6 +200,8 @@ questions:
     earlier:
       - "How much did we pay out in refunds in the first quarter of 2025?"
     kind: explicit
+    verified: true
+    verified_by: oracle
     notes: >
       Refunds is a non-preferred candidate of the returns collision, named
       outright. The word "returns" never appears.

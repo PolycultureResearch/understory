@@ -7,6 +7,8 @@ version: 1
 questions:
   - id: bookings_by_month_q1_2025
     question: "What were bookings by month in the first quarter of 2025?"
+    verified: true
+    verified_by: oracle
     notes: "Covered question: the metric is named, so the revenue collision does not fire."
     spec:
       metrics: [bookings]
@@ -19,6 +21,8 @@ questions:
 
   - id: revenue_collision_q1_2025
     question: "How much revenue did we make in the first quarter of 2025?"
+    verified: true
+    verified_by: oracle
     notes: >
       The tenant's one ask: bookings against invoiced revenue against collected
       cash. Three candidates, each right for somebody.
@@ -34,6 +38,8 @@ questions:
 
   - id: pipeline_prefer_march_2025
     question: "What was our pipeline worth on the last day of March 2025?"
+    verified: true
+    verified_by: oracle
     notes: "'pipeline' has a prefer policy, so it resolves silently with a disclosure."
     spec:
       metrics: [open_pipeline_value]
@@ -46,6 +52,8 @@ questions:
 
   - id: bookings_by_source_role
     question: "What were bookings by source in the first quarter of 2025?"
+    verified: true
+    verified_by: oracle
     notes: >
       Dimension role with a prefer policy: source lives on three entities, the
       won deal's source wins, and the disclosure says so.
@@ -61,6 +69,8 @@ questions:
 
   - id: deals_prefer_february_2025
     question: "How many deals did we close in February 2025?"
+    verified: true
+    verified_by: oracle
     notes: "'deals' prefers deals won; the disclosure offers closed, leads, and open."
     spec:
       metrics: [deals_won]
@@ -99,6 +109,8 @@ questions:
 
   - id: bookings_no_window
     question: "What were bookings?"
+    verified: true
+    verified_by: oracle
     notes: "No window. The tenant's 90 day default is preferred and disclosed."
     spec:
       metrics: [bookings]
@@ -110,6 +122,8 @@ questions:
 
   - id: bookings_healthcare_q1_2025
     question: "What were bookings from healthcare clients in the first quarter of 2025?"
+    verified: true
+    verified_by: oracle
     notes: "Needs search_dimension_values to confirm the industry value is 'healthcare'."
     spec:
       metrics: [bookings]
@@ -123,6 +137,8 @@ questions:
 
   - id: collected_cash_q1_2025
     question: "How much cash did we collect in the first quarter of 2025?"
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [collected_cash]
       time: {start: 2025-01-01, end: 2025-03-31}
@@ -133,6 +149,8 @@ questions:
 
   - id: win_rate_q1_2025
     question: "What was our win rate in the first quarter of 2025?"
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [win_rate]
       time: {start: 2025-01-01, end: 2025-03-31}
@@ -143,6 +161,8 @@ questions:
 
   - id: leads_by_source_role_kept_2024_q3
     question: "Leads by source for Q3 2024"
+    verified: true
+    verified_by: oracle
     notes: >
       Dimension role bounded by the metric. 'source' prefers the won deal's
       source, which leads do not carry. The deal's source stays and the
@@ -159,6 +179,8 @@ questions:
 
   - id: sales_cycle_covered_2025_04_07
     question: "Are deals taking longer to close? Sales cycle by month, April through July 2025."
+    verified: true
+    verified_by: oracle
     notes: >
       Covered by the spec's own metric. 'sales' is the revenue ask's phrase and
       'deals' the deals prefer's, but the spec names Sales Cycle Days, which

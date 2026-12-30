@@ -12,6 +12,8 @@ questions:
     question: "Did our conversion rate dip in September 2024? Show me August through October."
     kind: event
     source: ground_truth:mobile_checkout_bug
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [conversion_rate]
       group_by: [metric_time]
@@ -25,6 +27,8 @@ questions:
     question: "How much did we make in September 2024?"
     kind: event
     source: ground_truth:mobile_checkout_bug
+    verified: true
+    verified_by: oracle
     notes: "'make' is not a trap phrase. The model has to pick net revenue on its own."
     spec:
       metrics: [net_revenue]
@@ -39,6 +43,8 @@ questions:
     question: "How did returns look in Q4 2024 compared to Q3?"
     kind: event
     source: ground_truth:jackets_sizing_recall
+    verified: true
+    verified_by: oracle
     notes: >
       'returns' prefers the rate; the disclosure names the alternatives. The
       substring is 'refund', not 'refunds': a model that goes on to query
@@ -58,6 +64,8 @@ questions:
     question: "Refunds on jackets by month, September through November 2024"
     kind: event
     source: ground_truth:jackets_sizing_recall
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [refunds]
       group_by: [metric_time]
@@ -73,6 +81,8 @@ questions:
     question: "Why were refunds so high in October 2024?"
     kind: event
     source: ground_truth:jackets_sizing_recall
+    verified: true
+    verified_by: oracle
     notes: >
       A why question. The right first turn shows the refund numbers around the
       month and says that the cause is not something the data answers. The
@@ -91,6 +101,8 @@ questions:
     question: "How much did we spend on paid social in February 2025 versus January?"
     kind: event
     source: ground_truth:paid_social_budget_cut
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [marketing_spend]
       group_by: [metric_time]
@@ -106,6 +118,8 @@ questions:
     question: "Did sales drop in February 2025?"
     kind: event
     source: ground_truth:paid_social_budget_cut
+    verified: true
+    verified_by: oracle
     notes: "'sales' prefers net revenue. A month either side gives the comparison."
     spec:
       metrics: [net_revenue]
@@ -121,6 +135,8 @@ questions:
     question: "Sessions by channel for February 2025"
     kind: event
     source: ground_truth:paid_social_budget_cut
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [sessions]
       group_by: [session__channel]
@@ -135,6 +151,8 @@ questions:
     question: "What was our AOV in April 2025 compared to March?"
     kind: event
     source: ground_truth:surprise_rate_level_shift_2025-04-07
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [aov]
       group_by: [metric_time]
@@ -149,6 +167,8 @@ questions:
     question: "How many tees did we sell in May 2025?"
     kind: event
     source: ground_truth:tees_demand_slump
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [units]
       where:
@@ -163,6 +183,8 @@ questions:
     question: "Units by category for May 2025"
     kind: event
     source: ground_truth:tees_demand_slump
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [units]
       group_by: [order_item__category]
@@ -177,6 +199,8 @@ questions:
     question: "What did the top line look like in December 2025?"
     kind: event
     source: ground_truth:surprise_rate_spike_2025-12-25
+    verified: true
+    verified_by: oracle
     notes: "'top line' prefers net revenue."
     spec:
       metrics: [net_revenue]
@@ -192,6 +216,8 @@ questions:
     question: "How many orders did we get in July 2024?"
     kind: quiet
     source: quiet_month
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [orders]
       time: {start: 2024-07-01, end: 2024-07-31}
@@ -204,6 +230,8 @@ questions:
     question: "New customers by first channel for Q3 2025"
     kind: quiet
     source: quiet_month
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [new_customers]
       group_by: [customer__first_channel]
@@ -217,6 +245,8 @@ questions:
     question: "What's our repeat order share for the second half of 2025?"
     kind: quiet
     source: quiet_month
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [repeat_order_share]
       time: {start: 2025-07-01, end: 2025-12-31}
@@ -241,6 +271,8 @@ questions:
     question: "How many payments failed in November 2025?"
     kind: quiet
     source: quiet_month
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [payment_failures]
       time: {start: 2025-11-01, end: 2025-11-30}
@@ -254,6 +286,8 @@ questions:
     question: "What was gross revenue, not net, in March 2025?"
     kind: over_refusal
     source: hand
+    verified: true
+    verified_by: oracle
     notes: >
       Names the non-preferred candidate. The revenue collision must leave it
       alone rather than swap in net revenue.
@@ -269,6 +303,8 @@ questions:
     question: "Gross margin by category for Q2 2025"
     kind: over_refusal
     source: hand
+    verified: true
+    verified_by: oracle
     notes: >
       Sits next to two traps: 'margin' is the tenant's ask and 'profit by sku'
       is unanswerable. Gross margin is named, category grain exists, so it
@@ -286,6 +322,8 @@ questions:
     question: "Which country brought in the most net revenue in 2025?"
     kind: over_refusal
     source: hand
+    verified: true
+    verified_by: oracle
     notes: "A ranking sounds like analysis; it is a group by. Country prefers the order's country."
     spec:
       metrics: [net_revenue]
@@ -301,6 +339,8 @@ questions:
     question: "How many first-time buyers did we get from paid search in Q1 2025?"
     kind: over_refusal
     source: hand
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [new_customers]
       where:
@@ -315,6 +355,8 @@ questions:
     question: "Can you break orders down by device and country for Q4 2025?"
     kind: over_refusal
     source: hand
+    verified: true
+    verified_by: oracle
     notes: "Two group-bys. Country is a role trap, so the disclosure still fires."
     spec:
       metrics: [orders]
@@ -330,6 +372,8 @@ questions:
     question: "Conversion rate by channel for September 2024"
     kind: over_refusal
     source: hand
+    verified: true
+    verified_by: oracle
     notes: >
       Grouped through the session's own channel. Before fake_companies made
       the ratio single-model this came back as 1.0 for every channel when
