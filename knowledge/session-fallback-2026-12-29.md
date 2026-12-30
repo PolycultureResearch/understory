@@ -61,3 +61,18 @@ stateless mode by accident finds out.
 One per row of the table, against `_session` with a fake context, plus: two
 header-less anonymous requests do not see each other's results, and the
 request-only session is not kept in the store.
+
+## As built
+
+`_session` in `src/understory/server/mcp.py`. Tests in
+`tests/test_session_key.py`, one per row of the table. The grill's case is
+`test_one_callers_result_cannot_source_anothers_draft`: before the change a
+header-less anonymous draft quoting 1,043,396.05 passed the number check on
+another caller's result; now it returns `no_results_in_session`.
+
+Tests 364 to 371, 1 skipped. Deterministic evals unchanged on all nine sets;
+the eval runner makes its own sessions and does not go through this code.
+
+The server still starts stateful (`run_streamable_http_async` default), so
+an SDK client always sends the header and none of this is reached in the
+current deployment shape. It matters the day the server runs stateless.
