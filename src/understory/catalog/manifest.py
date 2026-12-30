@@ -23,9 +23,13 @@ of a user, which is the one thing Understory must not do.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+import sqlglot
+import sqlglot.errors
 
 from understory.types import Catalog, DimensionInfo, MetricInfo
 
@@ -106,7 +110,35 @@ def catalog_from_manifest(raw: dict[str, Any]) -> Catalog:
     for name, rm in raw_metrics.items():
         metrics[name] = _metric_info(rm, resolved, raw_metrics, reachable)
 
-    return Catalog(metrics=metrics, dimensions=dimensions, time_spine=time_spine)
+    return Catalog(
+        metrics=metrics,
+        dimensions=dimensions,
+        time_spine=time_spine,
+        columns=_governed_columns(raw.get("semantic_models", []), models),
+    )
+
+
+def _governed_columns(
+    raw_models: list[dict[str, Any]], models: list[_Model]
+) -> dict[str, list[str]]:
+    """Columns each relation's semantic models are built on, from the
+    expressions of their dimensions, measures and entities."""
+    out: dict[str, set[str]] = {}
+    for sm, model in zip(raw_models, models, strict=True):
+        cols = out.setdefault(model.relation, set())
+        for kind in ("dimensions", "measures", "entities"):
+            for part in sm.get(kind) or []:
+                cols.update(_expr_columns(part.get("expr") or part["name"]))
+    return {relation: sorted(cols) for relation, cols in out.items()}
+
+
+def _expr_columns(expr: str) -> set[str]:
+    """Column names in a dimension, measure or entity expression."""
+    try:
+        parsed = sqlglot.parse_one(str(expr))
+    except sqlglot.errors.SqlglotError:
+        return {t.lower() for t in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", str(expr))}
+    return {c.name.lower() for c in parsed.find_all(sqlglot.exp.Column)}
 
 
 # --------------------------------------------------------------------------- #

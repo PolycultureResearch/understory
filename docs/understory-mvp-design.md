@@ -131,7 +131,7 @@ The semantic layer will be young at every new client. SQL will carry a lot of ea
 - Schema scope from tenant config. Only the mart and semantic schemas, never raw or staging by default. Within scope, `deny_relations` and `deny_columns` take out tables and columns (personal data) the data owner names; `get_context` lists them.
 - A cost cap on BigQuery (`maximum_bytes_billed`, 10 GiB by default) on every job. DuckDB connections open with external access off and the configuration locked.
 - Response carries `governed: false`, the SQL that ran, the tables it touched, and a required disclosure of the shape "answered with ad hoc SQL because <reason>; not a governed metric". The reason reaches the user through the same mechanism as every other disclosure.
-- Every call writes a gap record (section 8.3) with the question, the reason, the SQL, and the tables touched.
+- Every call writes a gap record (section 8.3) with the question, the reason, the SQL, the tables touched, and a key naming what the SQL used that the semantic layer does not expose.
 
 `describe_table` and `list_tables` are not separate tools. `get_context` names the tables `run_sql` may touch and `run_sql` accepts `information_schema` queries.
 
@@ -302,7 +302,7 @@ The telemetry writer appends Parquet files to a log prefix. Locally that is a di
 
 Gaps are their own family because the flywheel's consumers are the data team, and the data team should not need `text` access to do their job (ADR 0002). A gap is de-identified by construction. It may carry SQL literals, which only reach mart schemas its readers already have; the data owner's sign-off says so.
 
-The dbt package builds `fct_questions`, `fct_clarifications`, `fct_refusals`, and the eval marts from `events`. It builds `mart_semantic_backlog` from `gaps`, grouped on what was missing (the absent metric or dimension, or the tables the SQL touched) with example phrasings, occurrence count, and distinct-user count from `events`. Phrase-level clustering is roadmap 4.4. Marts over `text` exist for the weekly review and live in a restricted schema. Retention on `text` is a tenant setting, default 90 days.
+The dbt package builds `fct_questions`, `fct_clarifications`, `fct_refusals`, and the eval marts from `events`. It builds `mart_semantic_backlog` from `gaps`, grouped on what was missing (the absent metric or dimension, or for ad hoc SQL the uncovered tables and ungoverned columns it read, failing that its relations and aggregates) with example phrasings, occurrence count, and distinct-user count from `events`. Phrase-level clustering is roadmap 4.4. Marts over `text` exist for the weekly review and live in a restricted schema. Retention on `text` is a tenant setting, default 90 days.
 
 Two service accounts per tenant. The query identity reads marts and cannot touch the log prefix. The log identity creates objects under the log prefix and can read nothing.
 

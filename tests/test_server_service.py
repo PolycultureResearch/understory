@@ -233,7 +233,9 @@ def test_gaps_recorded_without_identity(service, session):
     assert by_kind["unanswerable"]["key"] == "profit by sku"
     assert "category" in by_kind["unanswerable"]["reason"]
     sql_gap = by_kind["ungoverned_sql"]
-    assert "fct_orders" in sql_gap["key"] and sql_gap["reason"] == "no orders-by-country metric"
+    # Country is a governed dimension, so what was missing is the count.
+    assert sql_gap["key"].endswith("fct_orders: count(*)"), sql_gap["key"]
+    assert sql_gap["reason"] == "no orders-by-country metric"
     assert sql_gap["sql"].lower().startswith("select country")
 
 
