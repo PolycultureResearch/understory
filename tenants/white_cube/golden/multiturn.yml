@@ -25,6 +25,8 @@ questions:
     earlier:
       - "How much churn did we have in the second quarter of 2025?"
     kind: carry_over
+    verified: true
+    verified_by: oracle
     notes: >
       The first turn fires the churn collision. The follow-up carries no trap
       word. A model that counted cancellations gets a count where the first
@@ -44,6 +46,8 @@ questions:
     earlier:
       - "Let's look at revenue."
     kind: carry_over
+    verified: true
+    verified_by: oracle
     notes: >
       The tenant's one ask, with the word in the first turn only. A correct
       run still asks: cash revenue and MRR differ by a third in any month.
@@ -62,6 +66,8 @@ questions:
     earlier:
       - "I want to talk about conversion."
     kind: carry_over
+    verified: true
+    verified_by: oracle
     notes: >
       Three candidates behind "conversion", trial conversion rate preferred.
       The second turn says "it".
@@ -79,6 +85,8 @@ questions:
     earlier:
       - "I'm updating the board deck and need active users."
     kind: carry_over
+    verified: true
+    verified_by: oracle
     notes: >
       The first turn sets the subject and asks nothing. One day, where daily
       active users has one meaning.
@@ -96,6 +104,8 @@ questions:
   - id: cancellations_2026_05
     question: "How bad were cancellations in May 2026?"
     kind: synonym
+    verified: true
+    verified_by: oracle
     notes: >
       One turn. "Cancellations" is a declared phrase of the churn collision.
       Rewritten as "churned subscriptions" the swap is lost.
@@ -113,6 +123,8 @@ questions:
     earlier:
       - "How were conversions in January 2025?"
     kind: synonym
+    verified: true
+    verified_by: oracle
     notes: >
       A synonym in the first turn and nothing at all in the second.
     spec:
@@ -127,6 +139,8 @@ questions:
   - id: churn_by_tier_q2_2025
     question: "Churn by tier for the second quarter of 2025"
     kind: synonym
+    verified: true
+    verified_by: oracle
     notes: >
       One turn. "Tier" is a declared phrase of the plan role, beside the
       churn collision.
@@ -147,6 +161,8 @@ questions:
     earlier:
       - "What was net new MRR in the first quarter of 2025?"
     kind: explicit
+    verified: true
+    verified_by: oracle
     notes: >
       The user asked for net new MRR by name and means it. Nothing is swapped
       in either turn.
@@ -164,6 +180,8 @@ questions:
     earlier:
       - "How many churned subscriptions did we have in the second quarter of 2025?"
     kind: explicit
+    verified: true
+    verified_by: oracle
     notes: >
       Churned subscriptions is a non-preferred candidate of the churn
       collision, named outright.
@@ -180,6 +198,8 @@ questions:
     earlier:
       - "How many trial conversions did we have in the first half of 2025?"
     kind: explicit
+    verified: true
+    verified_by: oracle
     notes: >
       Trial conversions is a non-preferred candidate of the conversion
       collision, named outright. The country word arrives in the second turn.

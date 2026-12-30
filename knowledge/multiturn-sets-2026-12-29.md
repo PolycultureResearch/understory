@@ -79,8 +79,7 @@ runs and $10 to $13. Prices are from October and not rechecked.
 
 - No live run, so nothing here says how often a model loses the word on
   these tenants. That is what the command above measures.
-- The items are unverified on this branch. Once the oracle PR is merged,
-  `understory oracle --tenant tenants/<t> --set multiturn --mark` checks them
-  against the raw tables.
+- Verified after the oracle merged: all 30 items agree with the raw tables
+  to float precision and carry `verified_by: oracle`.
 - Dimension-role carry-over (the role word in an earlier turn, a different
   metric later) is covered once per tenant at most.

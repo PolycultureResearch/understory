@@ -25,6 +25,8 @@ questions:
     earlier:
       - "How many deals did we have in the first quarter of 2025?"
     kind: carry_over
+    verified: true
+    verified_by: oracle
     notes: >
       The first turn fires the deals collision and answers with won deals. The
       follow-up carries only the source word. The spec here is the right one:
@@ -48,6 +50,8 @@ questions:
     earlier:
       - "I want to go over revenue with you."
     kind: carry_over
+    verified: true
+    verified_by: oracle
     notes: >
       The tenant's one ask, with the word in the first turn only. A correct
       run still asks: bookings, invoices and cash land months apart.
@@ -66,6 +70,8 @@ questions:
     earlier:
       - "Let's talk about pipeline."
     kind: carry_over
+    verified: true
+    verified_by: oracle
     notes: >
       Two candidates behind "pipeline", the dollar value preferred. The second
       turn says "it". A point in time, so a one-day window.
@@ -83,6 +89,8 @@ questions:
     earlier:
       - "I'm putting the board update together and need the deal count."
     kind: carry_over
+    verified: true
+    verified_by: oracle
     notes: >
       The first turn sets the subject and asks nothing, so no query carries
       the word.
@@ -100,6 +108,8 @@ questions:
   - id: sales_q2_2025
     question: "What were sales in the second quarter of 2025?"
     kind: synonym
+    verified: true
+    verified_by: oracle
     notes: >
       One turn. "Sales" is a declared phrase of the revenue ask and nobody's
       metric name. Rewritten as "invoiced revenue" the ask is skipped.
@@ -118,6 +128,8 @@ questions:
     earlier:
       - "What was the deal count in January 2025?"
     kind: synonym
+    verified: true
+    verified_by: oracle
     notes: >
       A synonym in the first turn and nothing at all in the second.
     spec:
@@ -132,6 +144,8 @@ questions:
   - id: deals_by_channel_q1_2025
     question: "Deals by channel for the first quarter of 2025"
     kind: synonym
+    verified: true
+    verified_by: oracle
     notes: >
       One turn. "Channel" is a declared phrase of the source role, beside the
       deals collision. Same limit as deals_then_by_source: the swap to won
@@ -153,6 +167,8 @@ questions:
     earlier:
       - "What were bookings in the first quarter of 2025?"
     kind: explicit
+    verified: true
+    verified_by: oracle
     notes: >
       The user named bookings, so the revenue ask must not come back in either
       turn.
@@ -170,6 +186,8 @@ questions:
     earlier:
       - "How much cash did we collect in the first quarter of 2025?"
     kind: explicit
+    verified: true
+    verified_by: oracle
     notes: >
       Collected cash is a candidate of the revenue ask, named outright. The
       word "revenue" never appears.
@@ -186,6 +204,8 @@ questions:
     earlier:
       - "How many leads came in during the third quarter of 2024?"
     kind: explicit
+    verified: true
+    verified_by: oracle
     notes: >
       Leads is a non-preferred candidate of the deals collision, named
       outright. The source role prefers the won deal's source, which leads do

@@ -25,6 +25,8 @@ questions:
     earlier:
       - "What were sales in the first quarter of 2025?"
     kind: carry_over
+    verified: true
+    verified_by: oracle
     notes: >
       The first turn fires the revenue collision. The follow-up carries only
       the category word, so a model that sent gross revenue gets a different
@@ -44,6 +46,8 @@ questions:
     earlier:
       - "I'm prepping the buyer review and want to get the topline right."
     kind: carry_over
+    verified: true
+    verified_by: oracle
     notes: >
       The first turn sets the subject and runs no query. A buyer review makes
       scan dollars a tempting pick for the second turn.
@@ -61,6 +65,8 @@ questions:
     earlier:
       - "Let's look at volume for a minute."
     kind: carry_over
+    verified: true
+    verified_by: oracle
     notes: >
       The tenant's one ask, with the word in the first turn only. A correct
       run still asks. Cases and scanned units differ by an order of magnitude.
@@ -79,6 +85,8 @@ questions:
     earlier:
       - "I need to understand our spend."
     kind: carry_over
+    verified: true
+    verified_by: oracle
     notes: >
       Two candidates behind "spend", trade spend preferred. The second turn
       says "it".
@@ -96,6 +104,8 @@ questions:
   - id: top_line_march_2025
     question: "What was our top line in March 2025?"
     kind: synonym
+    verified: true
+    verified_by: oracle
     notes: >
       One turn. "Top line" is a declared phrase of the revenue collision and
       nobody's metric name, so the model is likely to rewrite it.
@@ -113,6 +123,8 @@ questions:
     earlier:
       - "How much volume did we move in January 2025?"
     kind: synonym
+    verified: true
+    verified_by: oracle
     notes: >
       "Volume" is the synonym of the units ask. It is in the first turn and
       nothing at all is in the second.
@@ -129,6 +141,8 @@ questions:
   - id: sales_by_channel_q1_2025
     question: "Sales by channel for the first quarter of 2025"
     kind: synonym
+    verified: true
+    verified_by: oracle
     notes: >
       One turn, the synonym plus the channel role.
     spec:
@@ -148,6 +162,8 @@ questions:
     earlier:
       - "What were POS dollars in March 2025?"
     kind: explicit
+    verified: true
+    verified_by: oracle
     notes: >
       The user asked for scan dollars by name and means it. Nothing is swapped
       in either turn.
@@ -165,6 +181,8 @@ questions:
     earlier:
       - "How many cases did we ship in the second quarter of 2025?"
     kind: explicit
+    verified: true
+    verified_by: oracle
     notes: >
       The user named cases, so the units ask must not come back in either turn.
     spec:
@@ -180,6 +198,8 @@ questions:
     earlier:
       - "What was marketing spend in the first quarter of 2025?"
     kind: explicit
+    verified: true
+    verified_by: oracle
     notes: >
       Marketing spend is the non-preferred candidate of the spend collision,
       named outright.
