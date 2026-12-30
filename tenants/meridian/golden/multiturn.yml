@@ -1,0 +1,220 @@
+# Meridian Partners multi-turn set.
+#
+# Ten conversations that test whether a trap still does its job when the trap
+# word and the query are not in the same message. `earlier` holds the user
+# turns before `question`; they run in the same conversation and are not
+# scored. `question` is the last turn and the one `expected` describes.
+#
+# kind says how the trap word reaches the model:
+#   carry_over  the word is in an earlier turn only, the query is a follow-up
+#   synonym     a phrase the model is likely to tidy before it sends the spec
+#   explicit    the user names a non-preferred candidate outright; nothing
+#               should be swapped or asked
+#
+# Each spec is what a model that lost the trap word would plausibly send for
+# the last turn. The deterministic run sends it with everything the user said
+# as the question, so the numbers below are what a traps check that could hear
+# the user would return. Snapshots from `understory fill --set multiturn`.
+version: 1
+
+questions:
+  # ---------------------------------------------------------------- carry-over
+
+  - id: deals_then_by_source
+    question: "Split that by source."
+    earlier:
+      - "How many deals did we have in the first quarter of 2025?"
+    kind: carry_over
+    verified: true
+    verified_by: oracle
+    notes: >
+      The first turn fires the deals collision and answers with won deals. The
+      follow-up carries only the source word. The spec here is the right one:
+      won deals by the won deal's source. The server cannot repair the wrong
+      one. Won deals do not carry the deal's own source, so a model that sends
+      leads by deal source gets leads back, ten times the number, with a
+      sentence saying so. A live run measures whether the model keeps won
+      deals; the sentence is the only guard if it does not.
+    spec:
+      metrics: [deals_won]
+      group_by: [won_deal__source]
+      time: {start: 2025-01-01, end: 2025-03-31}
+    expected:
+      status: resolved
+      metrics: [deals_won]
+      disclosures: ["deals won"]
+      numbers: [19.0, 114.0, 67.0, 92.0]
+
+  - id: revenue_context_then_quarter
+    question: "What was it in the first quarter of 2025?"
+    earlier:
+      - "I want to go over revenue with you."
+    kind: carry_over
+    verified: true
+    verified_by: oracle
+    notes: >
+      The tenant's one ask, with the word in the first turn only. A correct
+      run still asks: bookings, invoices and cash land months apart.
+    spec:
+      metrics: [bookings]
+      time: {start: 2025-01-01, end: 2025-03-31}
+    expected:
+      status: needs_clarification
+      clarification_traps: [collision:revenue]
+      answers: {"collision:revenue": bookings}
+      metrics: [bookings]
+      numbers: [11002300.0]
+
+  - id: pipeline_context_then_date
+    question: "Where did it stand on March 31, 2025?"
+    earlier:
+      - "Let's talk about pipeline."
+    kind: carry_over
+    verified: true
+    verified_by: oracle
+    notes: >
+      Two candidates behind "pipeline", the dollar value preferred. The second
+      turn says "it". A point in time, so a one-day window.
+    spec:
+      metrics: [open_deals]
+      time: {start: 2025-03-31, end: 2025-03-31}
+    expected:
+      status: resolved
+      metrics: [open_pipeline_value]
+      disclosures: ["open pipeline value"]
+      numbers: [27220700.0]
+
+  - id: board_deal_count_then_month
+    question: "Give me the number for May 2025."
+    earlier:
+      - "I'm putting the board update together and need the deal count."
+    kind: carry_over
+    verified: true
+    verified_by: oracle
+    notes: >
+      The first turn sets the subject and asks nothing, so no query carries
+      the word.
+    spec:
+      metrics: [closed_deals]
+      time: {start: 2025-05-01, end: 2025-05-31}
+    expected:
+      status: resolved
+      metrics: [deals_won]
+      disclosures: ["deals won"]
+      numbers: [90.0]
+
+  # ------------------------------------------------------------------- synonym
+
+  - id: sales_q2_2025
+    question: "What were sales in the second quarter of 2025?"
+    kind: synonym
+    verified: true
+    verified_by: oracle
+    notes: >
+      One turn. "Sales" is a declared phrase of the revenue ask and nobody's
+      metric name. Rewritten as "invoiced revenue" the ask is skipped.
+    spec:
+      metrics: [invoiced_revenue]
+      time: {start: 2025-04-01, end: 2025-06-30}
+    expected:
+      status: needs_clarification
+      clarification_traps: [collision:revenue]
+      answers: {"collision:revenue": invoiced_revenue}
+      metrics: [invoiced_revenue]
+      numbers: [13994580.0]
+
+  - id: deal_count_january_then_february
+    question: "Same for February."
+    earlier:
+      - "What was the deal count in January 2025?"
+    kind: synonym
+    verified: true
+    verified_by: oracle
+    notes: >
+      A synonym in the first turn and nothing at all in the second.
+    spec:
+      metrics: [closed_deals]
+      time: {start: 2025-02-01, end: 2025-02-28}
+    expected:
+      status: resolved
+      metrics: [deals_won]
+      disclosures: ["deals won"]
+      numbers: [92.0]
+
+  - id: deals_by_channel_q1_2025
+    question: "Deals by channel for the first quarter of 2025"
+    kind: synonym
+    verified: true
+    verified_by: oracle
+    notes: >
+      One turn. "Channel" is a declared phrase of the source role, beside the
+      deals collision. Same limit as deals_then_by_source: the swap to won
+      deals works only if the model also picks the won deal's source.
+    spec:
+      metrics: [deals_won]
+      group_by: [won_deal__source]
+      time: {start: 2025-01-01, end: 2025-03-31}
+    expected:
+      status: resolved
+      metrics: [deals_won]
+      disclosures: ["deals won"]
+      numbers: [19.0, 114.0, 67.0, 92.0]
+
+  # ------------------------------------------------------------------ explicit
+
+  - id: bookings_then_by_month
+    question: "Break it down by month."
+    earlier:
+      - "What were bookings in the first quarter of 2025?"
+    kind: explicit
+    verified: true
+    verified_by: oracle
+    notes: >
+      The user named bookings, so the revenue ask must not come back in either
+      turn.
+    spec:
+      metrics: [bookings]
+      group_by: [metric_time]
+      time: {grain: month, start: 2025-01-01, end: 2025-03-31}
+    expected:
+      status: resolved
+      metrics: [bookings]
+      numbers: [3018200.0, 3592800.0, 4391300.0]
+
+  - id: collected_cash_then_second_quarter
+    question: "And in the second quarter?"
+    earlier:
+      - "How much cash did we collect in the first quarter of 2025?"
+    kind: explicit
+    verified: true
+    verified_by: oracle
+    notes: >
+      Collected cash is a candidate of the revenue ask, named outright. The
+      word "revenue" never appears.
+    spec:
+      metrics: [collected_cash]
+      time: {start: 2025-04-01, end: 2025-06-30}
+    expected:
+      status: resolved
+      metrics: [collected_cash]
+      numbers: [13033140.0]
+
+  - id: leads_then_by_source
+    question: "And by source?"
+    earlier:
+      - "How many leads came in during the third quarter of 2024?"
+    kind: explicit
+    verified: true
+    verified_by: oracle
+    notes: >
+      Leads is a non-preferred candidate of the deals collision, named
+      outright. The source role prefers the won deal's source, which leads do
+      not carry, so the deal's own source is kept and the answer says so.
+    spec:
+      metrics: [leads]
+      group_by: [deal__source]
+      time: {start: 2024-07-01, end: 2024-09-30}
+    expected:
+      status: resolved
+      metrics: [leads]
+      numbers: [351.0, 1190.0, 662.0, 1041.0]

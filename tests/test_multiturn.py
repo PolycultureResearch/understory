@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -85,6 +86,56 @@ def test_multiturn_set_passes_deterministically(alpenglow_db, tmp_path):
     service = _service(alpenglow_db, tmp_path)
     try:
         report = run_deterministic(service, items)
+    finally:
+        service.close()
+    failures = {i.id: i.reasons for i in report.items if not i.passed}
+    assert not failures, failures
+    assert set(report.summary()["by_kind"]) == {"carry_over", "synonym", "explicit"}
+
+
+NEW_SETS = ["bristlecone", "meridian", "white_cube"]
+
+
+@pytest.mark.parametrize("name", NEW_SETS)
+def test_every_tenant_has_a_multiturn_set_with_the_same_mix(tenants, name):
+    cfg = tenants[name]
+    items = load_golden(cfg.multiturn_path)
+    assert len(items) == 10
+    assert Counter(i.kind for i in items) == {"carry_over": 4, "synonym": 3, "explicit": 3}
+    assert sum(1 for i in items if i.earlier) >= 7
+    registry = load_registry(cfg.traps_path)
+    trap_ids = set(registry.trap_ids())
+    phrases = [p.lower() for c in registry.collisions for p in c.phrase]
+    asks = [i for i in items if i.expected.status == "needs_clarification"]
+    assert asks, "the tenant's one ask is in the set"
+    for item in items:
+        assert item.spec is not None and item.metric_spec().metrics, item.id
+        assert set(item.expected.clarification_traps) <= trap_ids, item.id
+        assert item.expected.numbers, item.id
+        last = item.question.lower()
+        everything = item.said().lower()
+        if item.kind == "carry_over":
+            # The trap word is in an earlier turn and not in the turn that queries.
+            assert not any(p in last for p in phrases), item.id
+            assert any(p in " ".join(item.earlier).lower() for p in phrases), item.id
+        if item.kind == "synonym":
+            assert any(p in everything for p in phrases), item.id
+        if item.kind == "explicit":
+            # The user named the metric: nothing is swapped and nothing is asked.
+            assert item.expected.status == "resolved", item.id
+            assert item.metric_spec().metrics == item.expected.metrics, item.id
+
+
+@pytest.mark.fake_db
+@pytest.mark.metricflow
+@pytest.mark.parametrize("name", NEW_SETS)
+def test_every_multiturn_set_passes_deterministically(tenants, name, tmp_path):
+    cfg = tenants[name]
+    if not Path(cfg.warehouse.path).exists():
+        pytest.skip("fake_companies DuckDB not available")
+    service = _service(cfg, tmp_path)
+    try:
+        report = run_deterministic(service, load_golden(cfg.multiturn_path))
     finally:
         service.close()
     failures = {i.id: i.reasons for i in report.items if not i.passed}
