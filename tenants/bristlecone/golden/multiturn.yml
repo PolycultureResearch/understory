@@ -1,0 +1,193 @@
+# Bristlecone Botanicals multi-turn set.
+#
+# Ten conversations that test whether a trap still does its job when the trap
+# word and the query are not in the same message. `earlier` holds the user
+# turns before `question`; they run in the same conversation and are not
+# scored. `question` is the last turn and the one `expected` describes.
+#
+# kind says how the trap word reaches the model:
+#   carry_over  the word is in an earlier turn only, the query is a follow-up
+#   synonym     a phrase the model is likely to tidy before it sends the spec
+#   explicit    the user names a non-preferred candidate outright; nothing
+#               should be swapped or asked
+#
+# Each spec is what a model that lost the trap word would plausibly send for
+# the last turn. The deterministic run sends it with everything the user said
+# as the question, so the numbers below are what a traps check that could hear
+# the user would return. Snapshots from `understory fill --set multiturn`.
+version: 1
+
+questions:
+  # ---------------------------------------------------------------- carry-over
+
+  - id: sales_then_by_category
+    question: "Break that down by category."
+    earlier:
+      - "What were sales in the first quarter of 2025?"
+    kind: carry_over
+    notes: >
+      The first turn fires the revenue collision. The follow-up carries only
+      the category word, so a model that sent gross revenue gets a different
+      number with no revenue disclosure.
+    spec:
+      metrics: [wholesale_gross_revenue]
+      group_by: [shipment__category]
+      time: {start: 2025-01-01, end: 2025-03-31}
+    expected:
+      status: resolved
+      metrics: [wholesale_net_revenue]
+      disclosures: ["wholesale net revenue"]
+      numbers: [727219.39, 3614216.12, 1341192.27]
+
+  - id: buyer_review_topline_then_month
+    question: "What was it in March 2025?"
+    earlier:
+      - "I'm prepping the buyer review and want to get the topline right."
+    kind: carry_over
+    notes: >
+      The first turn sets the subject and runs no query. A buyer review makes
+      scan dollars a tempting pick for the second turn.
+    spec:
+      metrics: [pos_dollars]
+      time: {start: 2025-03-01, end: 2025-03-31}
+    expected:
+      status: resolved
+      metrics: [wholesale_net_revenue]
+      disclosures: ["wholesale net revenue"]
+      numbers: [1656224.64]
+
+  - id: volume_context_then_month
+    question: "What was it in February 2025?"
+    earlier:
+      - "Let's look at volume for a minute."
+    kind: carry_over
+    notes: >
+      The tenant's one ask, with the word in the first turn only. A correct
+      run still asks. Cases and scanned units differ by an order of magnitude.
+    spec:
+      metrics: [shipped_cases]
+      time: {start: 2025-02-01, end: 2025-02-28}
+    expected:
+      status: needs_clarification
+      clarification_traps: [collision:units]
+      answers: {"collision:units": shipped_cases}
+      metrics: [shipped_cases]
+      numbers: [49358.0]
+
+  - id: spend_context_then_quarter
+    question: "How much was it in the second quarter of 2025?"
+    earlier:
+      - "I need to understand our spend."
+    kind: carry_over
+    notes: >
+      Two candidates behind "spend", trade spend preferred. The second turn
+      says "it".
+    spec:
+      metrics: [marketing_spend]
+      time: {start: 2025-04-01, end: 2025-06-30}
+    expected:
+      status: resolved
+      metrics: [trade_spend]
+      disclosures: ["trade spend"]
+      numbers: [8671.27]
+
+  # ------------------------------------------------------------------- synonym
+
+  - id: top_line_march_2025
+    question: "What was our top line in March 2025?"
+    kind: synonym
+    notes: >
+      One turn. "Top line" is a declared phrase of the revenue collision and
+      nobody's metric name, so the model is likely to rewrite it.
+    spec:
+      metrics: [wholesale_gross_revenue]
+      time: {start: 2025-03-01, end: 2025-03-31}
+    expected:
+      status: resolved
+      metrics: [wholesale_net_revenue]
+      disclosures: ["wholesale net revenue"]
+      numbers: [1656224.64]
+
+  - id: volume_january_then_february
+    question: "Same for February."
+    earlier:
+      - "How much volume did we move in January 2025?"
+    kind: synonym
+    notes: >
+      "Volume" is the synonym of the units ask. It is in the first turn and
+      nothing at all is in the second.
+    spec:
+      metrics: [shipped_cases]
+      time: {start: 2025-02-01, end: 2025-02-28}
+    expected:
+      status: needs_clarification
+      clarification_traps: [collision:units]
+      answers: {"collision:units": shipped_cases}
+      metrics: [shipped_cases]
+      numbers: [49358.0]
+
+  - id: sales_by_channel_q1_2025
+    question: "Sales by channel for the first quarter of 2025"
+    kind: synonym
+    notes: >
+      One turn, the synonym plus the channel role.
+    spec:
+      metrics: [wholesale_gross_revenue]
+      group_by: [shipment__channel_type]
+      time: {start: 2025-01-01, end: 2025-03-31}
+    expected:
+      status: resolved
+      metrics: [wholesale_net_revenue]
+      disclosures: ["wholesale net revenue"]
+      numbers: [1736712.35, 934504.87, 1296313.42, 1031164.89, 683932.25]
+
+  # ------------------------------------------------------------------ explicit
+
+  - id: pos_dollars_then_by_banner
+    question: "And by banner?"
+    earlier:
+      - "What were POS dollars in March 2025?"
+    kind: explicit
+    notes: >
+      The user asked for scan dollars by name and means it. Nothing is swapped
+      in either turn.
+    spec:
+      metrics: [pos_dollars]
+      group_by: [scan__retailer_banner]
+      time: {start: 2025-03-01, end: 2025-03-31}
+    expected:
+      status: resolved
+      metrics: [pos_dollars]
+      numbers: [961500.89, 503287.38, 723467.09, 388711.43, 510329.06]
+
+  - id: shipped_cases_then_first_quarter
+    question: "And in the first quarter?"
+    earlier:
+      - "How many cases did we ship in the second quarter of 2025?"
+    kind: explicit
+    notes: >
+      The user named cases, so the units ask must not come back in either turn.
+    spec:
+      metrics: [shipped_cases]
+      time: {start: 2025-01-01, end: 2025-03-31}
+    expected:
+      status: resolved
+      metrics: [shipped_cases]
+      numbers: [162818.0]
+
+  - id: marketing_spend_then_by_month
+    question: "Break it down by month."
+    earlier:
+      - "What was marketing spend in the first quarter of 2025?"
+    kind: explicit
+    notes: >
+      Marketing spend is the non-preferred candidate of the spend collision,
+      named outright.
+    spec:
+      metrics: [marketing_spend]
+      group_by: [metric_time]
+      time: {grain: month, start: 2025-01-01, end: 2025-03-31}
+    expected:
+      status: resolved
+      metrics: [marketing_spend]
+      numbers: [57571.69, 51505.83, 51491.31]
