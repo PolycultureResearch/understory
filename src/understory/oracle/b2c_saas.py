@@ -25,8 +25,17 @@ Choices that are part of the reference:
   subscription has a `trial_convert` event, and its plan is the plan it
   converted to. It activated when its user uploaded work within seven days
   of the start.
-- Customer churn rate is cancels over subscription days, a rate per day, as
-  the context document describes it.
+- A subscription's paid start is its first trial convert, direct convert or
+  resurrect. It comes up for renewal on each calendar anniversary of that
+  start: every month on a monthly plan, every year on an annual plan, with a
+  day the month lacks moved to the month's last day. The billing period is
+  that of the plan it started on.
+- A renewal that came due either happened or was prevented by a cancel. A
+  cancel is counted once, on the renewal date it prevented. Renewals dated
+  after the last day of the event stream are not counted yet.
+- Customer churn rate is churned renewals over renewals that came due. Daily
+  churn rate is cancels over subscription days, a rate per day, with the
+  cancel counted on the day it happened.
 - DAU is distinct active users per day. Over a longer period it is the mean
   of the daily values, never the distinct users of the whole period.
 - Revenue is succeeded payments by payment date. Payment failure rate is
@@ -98,6 +107,48 @@ SUBSCRIPTION_DAYS = f"""
             interval 1 day)) as date) as day
     ) as days
       on days.day >= s.from_day and (s.until_day is null or days.day < s.until_day)
+"""
+
+_STARTS = f"""
+    select subscription_id, user_id, occurred_at as started_at, to_plan_id as start_plan_id
+    from ({_EVENTS}) as e
+    where event_type in ('trial_convert', 'direct_convert', 'resurrect')
+    qualify row_number() over (partition by subscription_id order by occurred_at, event_id) = 1
+"""
+
+# One row per renewal that came due: the k-th anniversary of the paid start,
+# for every k whose term began before the subscription was cancelled.
+RENEWALS = f"""
+    select r.subscription_id, r.k, r.renewal_at, r.billing_period,
+           r.canceled_at is not null and r.canceled_at <= r.renewal_at as churned,
+           (
+               select p.plan from ({_EVENTS}) as e join ({_PLANS}) as p on p.plan_id = e.to_plan_id
+               where e.subscription_id = r.subscription_id and e.occurred_at < r.renewal_at
+                 and e.event_type in
+                     ('trial_convert', 'direct_convert', 'resurrect', 'upgrade', 'downgrade')
+               order by e.occurred_at desc, e.event_id desc limit 1
+           ) as plan,
+           {_USER_COLUMNS}
+    from (
+        select s.subscription_id, s.user_id, s.billing_period, s.canceled_at, k,
+               s.started_at + to_months(k * s.months) as renewal_at,
+               s.started_at + to_months((k - 1) * s.months) as term_start_at
+        from (
+            select st.*, pl.billing_period,
+                   case when pl.billing_period = 'annual' then 12 else 1 end as months,
+                   (select min(c.occurred_at) from ({_EVENTS}) as c
+                    where c.subscription_id = st.subscription_id and c.event_type = 'cancel'
+                   ) as canceled_at
+            from ({_STARTS}) as st
+            join ({_latest("app_db.plans", "plan_id")}) as pl on pl.plan_id = st.start_plan_id
+        ) as s, generate_series(1, 400) as g(k)
+        where s.started_at + to_months((k - 1) * s.months)
+              <= (select max(occurred_at) from app_db.subscription_events)
+    ) as r
+    left join ({_USERS}) as u using (user_id)
+    where (r.k = 1 or r.canceled_at is null or r.term_start_at < r.canceled_at)
+      and cast(r.renewal_at as date)
+          <= (select cast(max(occurred_at) as date) from app_db.subscription_events)
 """
 
 MOVEMENTS = f"""
@@ -187,6 +238,15 @@ VERTICAL = Vertical(
             time="day",
             dimensions={"subscription_day__plan": "plan", **_user_dims("user")},
         ),
+        "renewals": Fact(
+            sql=RENEWALS,
+            time="renewal_at",
+            dimensions={
+                "renewal__plan": "plan",
+                "renewal__billing_period": "billing_period",
+                **_user_dims("user"),
+            },
+        ),
         "movements": Fact(
             sql=MOVEMENTS,
             time="occurred_at",
@@ -245,7 +305,10 @@ VERTICAL = Vertical(
             "movements", "count(*)", where="event_type = 'direct_convert'"
         ),
         "churned_subscriptions": Simple("movements", "count(*)", where="event_type = 'cancel'"),
-        "customer_churn_rate": Ratio("churned_subscriptions", "subscription_day_count"),
+        "daily_churn_rate": Ratio("churned_subscriptions", "subscription_day_count"),
+        "subscriptions_up_for_renewal": Simple("renewals", "count(*)"),
+        "churned_renewals": Simple("renewals", "count(*)", where="churned"),
+        "customer_churn_rate": Ratio("churned_renewals", "subscriptions_up_for_renewal"),
         "trials_started": Simple("trials", "count(*)"),
         "trial_conversions": Simple("trials", "count(*)", where="converted"),
         "trial_conversion_rate": Ratio("trial_conversions", "trials_started"),
@@ -258,6 +321,10 @@ VERTICAL = Vertical(
         "payment_failure_rate": Ratio("failed_payments", "payments"),
         "product_events": Simple("product_events", "count(*)"),
         "dau": Custom(_dau),
+        "active_user_days": Simple(
+            "product_events", "count(distinct (user_id, cast(occurred_at as date)))"
+        ),
+        "days_with_activity": Simple("product_events", "count(distinct cast(occurred_at as date))"),
         "sessions": Simple("sessions", "count(*)"),
         "signup_sessions": Simple("sessions", "count(*)", where="user_id is not null"),
         "visit_signup_rate": Ratio("signup_sessions", "sessions"),

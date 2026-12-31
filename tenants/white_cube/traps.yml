@@ -24,7 +24,7 @@ collisions:
     hint:
       churned_mrr: "MRR lost to cancellations."
       churned_subscriptions: "Count of cancelled subscriptions."
-      customer_churn_rate: "Cancelled subscriptions as a share of active ones."
+      customer_churn_rate: "Share of subscriptions up for renewal that had cancelled."
   - phrase: [active users, actives]
     candidates: [dau, wau, paying_active_users]
     policy: prefer dau

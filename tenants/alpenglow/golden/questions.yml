@@ -20,7 +20,7 @@ questions:
     expected:
       status: resolved
       metrics: [net_revenue]
-      numbers: [997759.25, 951335.65, 1043396.05]
+      numbers: [1018911.05, 934299.25, 1057325.65]
 
   - id: sales_prefer_march_2025
     question: "How were sales in March 2025?"
@@ -37,7 +37,7 @@ questions:
       status: resolved
       metrics: [net_revenue]
       disclosures: ["net revenue", "gross revenue"]
-      numbers: [1043396.05]
+      numbers: [1057325.65]
 
   - id: net_revenue_by_country_prefer
     question: "Net revenue by country for the first quarter of 2025"
@@ -54,7 +54,7 @@ questions:
       status: resolved
       metrics: [net_revenue]
       disclosures: ["order shipped"]
-      numbers: [2150117.55, 385646.15, 271151.75, 185575.5]
+      numbers: [399190.5, 190263.95, 269349.9, 2151731.6]
 
   - id: margin_collision_q2_2025
     question: "What was our margin in the second quarter of 2025?"
@@ -68,10 +68,10 @@ questions:
       time: {start: 2025-04-01, end: 2025-06-30}
     expected:
       status: needs_clarification
-      clarification_traps: ["collision:margin"]
+      clarification_traps: [collision:margin]
       answers: {"collision:margin": margin_rate}
       metrics: [margin_rate]
-      numbers: [0.5821]
+      numbers: [0.5826]
 
   - id: returns_prefer_april_2025
     question: "How did returns look in April 2025?"
@@ -85,7 +85,7 @@ questions:
       status: resolved
       metrics: [return_rate]
       disclosures: ["return rate"]
-      numbers: [0.0636]
+      numbers: [0.0618]
 
   - id: profit_by_sku_unanswerable
     question: "What is our profit by SKU?"
@@ -128,7 +128,7 @@ questions:
       status: resolved
       metrics: [orders]
       disclosures: ["30 days"]
-      numbers: [15996]
+      numbers: [15467.0]
 
   - id: units_hoodies_h1_2025
     question: "How many units did we sell in the hoodies category in the first half of 2025?"
@@ -143,7 +143,7 @@ questions:
     expected:
       status: resolved
       metrics: [units]
-      numbers: [14775]
+      numbers: [15004.0]
 
   - id: repeat_order_share_2025
     question: "What share of orders in 2025 came from existing customers?"
@@ -155,4 +155,4 @@ questions:
     expected:
       status: resolved
       metrics: [repeat_order_share]
-      numbers: [0.5612]
+      numbers: [0.5662]

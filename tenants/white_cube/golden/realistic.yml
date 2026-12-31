@@ -213,6 +213,8 @@ questions:
     question: "How did MRR move from April through June 2026?"
     kind: event
     source: ground_truth:professional_churn_spike
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [mrr]
       group_by: [metric_time]
@@ -220,12 +222,14 @@ questions:
     expected:
       status: resolved
       metrics: [mrr]
-      numbers: [2394136.83, 2597299.67, 2605379.5]
+      numbers: [91551.33, 95658.33, 99908.67]
 
   - id: customer_churn_rate_2026_06
     question: "What was our customer churn rate in June 2026?"
     kind: event
     source: ground_truth:professional_churn_spike
+    verified: true
+    verified_by: oracle
     notes: "Named by label, so the churn collision is masked."
     spec:
       metrics: [customer_churn_rate]
@@ -233,7 +237,7 @@ questions:
     expected:
       status: resolved
       metrics: [customer_churn_rate]
-      numbers: [0.0458]
+      numbers: [0.0535]
 
   # -- quiet months
   - id: payment_failure_rate_2024_12
@@ -248,7 +252,7 @@ questions:
     expected:
       status: resolved
       metrics: [payment_failure_rate]
-      numbers: [0.0218]
+      numbers: [0.0309]
 
   - id: revenue_ask_2025_q3
     question: "Revenue by month for Q3 2025"
@@ -269,12 +273,14 @@ questions:
       answers: {"collision:revenue": revenue}
       metrics: [revenue]
       disclosures: ["revenue"]
-      numbers: [54208.0, 56080.0, 63007.0]
+      numbers: [53100.0, 55047.0, 62827.0]
 
   - id: mrr_2025_01_31
     question: "What was MRR at the end of January 2025?"
     kind: quiet
     source: quiet_month
+    verified: true
+    verified_by: oracle
     notes: "A point in time, so a one-day window."
     spec:
       metrics: [mrr]
@@ -282,7 +288,7 @@ questions:
     expected:
       status: resolved
       metrics: [mrr]
-      numbers: [14655.83]
+      numbers: [15583.67]
 
   - id: signups_by_channel_2024_q4
     question: "Signups by channel for Q4 2024"
@@ -303,13 +309,15 @@ questions:
     question: "What was ARPU in July 2025?"
     kind: quiet
     source: quiet_month
+    verified: true
+    verified_by: oracle
     spec:
       metrics: [arpu]
       time: {start: 2025-07-01, end: 2025-07-31}
     expected:
       status: resolved
       metrics: [arpu]
-      numbers: [483.8]
+      numbers: [17.03]
 
   # -- over-refusal: answerable questions that look like a trap
   - id: net_new_mrr_explicit_2025_q1
@@ -348,7 +356,7 @@ questions:
       answers: {"collision:revenue": revenue}
       metrics: [revenue]
       disclosures: ["revenue"]
-      numbers: [31128.0]
+      numbers: [30711.0]
 
   - id: signups_by_country_2025
     question: "Which country signed up the most users in 2025?"
@@ -378,7 +386,7 @@ questions:
     expected:
       status: resolved
       metrics: [failed_payments]
-      numbers: [350.0]
+      numbers: [327.0]
 
   - id: trial_conversions_professional_2025_q3
     question: "How many trials converted to the professional plan in Q3 2025?"

@@ -39,7 +39,7 @@ questions:
       status: resolved
       metrics: [wholesale_net_revenue]
       disclosures: ["wholesale net revenue"]
-      numbers: [727219.39, 3614216.12, 1341192.27]
+      numbers: [728024.05, 3614684.24, 1338552.3]
 
   - id: buyer_review_topline_then_month
     question: "What was it in March 2025?"
@@ -58,7 +58,7 @@ questions:
       status: resolved
       metrics: [wholesale_net_revenue]
       disclosures: ["wholesale net revenue"]
-      numbers: [1656224.64]
+      numbers: [1654335.56]
 
   - id: volume_context_then_month
     question: "What was it in February 2025?"
@@ -78,7 +78,7 @@ questions:
       clarification_traps: [collision:units]
       answers: {"collision:units": shipped_cases}
       metrics: [shipped_cases]
-      numbers: [49358.0]
+      numbers: [49532.0]
 
   - id: spend_context_then_quarter
     question: "How much was it in the second quarter of 2025?"
@@ -116,7 +116,7 @@ questions:
       status: resolved
       metrics: [wholesale_net_revenue]
       disclosures: ["wholesale net revenue"]
-      numbers: [1656224.64]
+      numbers: [1654335.56]
 
   - id: volume_january_then_february
     question: "Same for February."
@@ -136,7 +136,7 @@ questions:
       clarification_traps: [collision:units]
       answers: {"collision:units": shipped_cases}
       metrics: [shipped_cases]
-      numbers: [49358.0]
+      numbers: [49532.0]
 
   - id: sales_by_channel_q1_2025
     question: "Sales by channel for the first quarter of 2025"
@@ -153,7 +153,7 @@ questions:
       status: resolved
       metrics: [wholesale_net_revenue]
       disclosures: ["wholesale net revenue"]
-      numbers: [1736712.35, 934504.87, 1296313.42, 1031164.89, 683932.25]
+      numbers: [1736712.35, 934305.61, 1296313.42, 1031164.89, 682764.32]
 
   # ------------------------------------------------------------------ explicit
 
@@ -191,7 +191,7 @@ questions:
     expected:
       status: resolved
       metrics: [shipped_cases]
-      numbers: [162818.0]
+      numbers: [162803.0]
 
   - id: marketing_spend_then_by_month
     question: "Break it down by month."

@@ -19,7 +19,7 @@ questions:
     expected:
       status: resolved
       metrics: [net_new_mrr]
-      numbers: [2578.5, 2815.67, 3212]
+      numbers: [2578.5, 2815.67, 3212.0]
 
   - id: revenue_collision_march_2025
     question: "How much revenue did we bring in during March 2025?"
@@ -33,13 +33,15 @@ questions:
       time: {start: 2025-03-01, end: 2025-03-31}
     expected:
       status: needs_clarification
-      clarification_traps: ["collision:revenue"]
+      clarification_traps: [collision:revenue]
       answers: {"collision:revenue": revenue}
       metrics: [revenue]
-      numbers: [31128]
+      numbers: [30711.0]
 
   - id: mrr_by_month_h1_2025
     question: "What was MRR by month over the first half of 2025?"
+    verified: true
+    verified_by: oracle
     notes: "'mrr' collides with six movement metrics; the policy prefers plain mrr."
     spec:
       metrics: [mrr]
@@ -48,7 +50,7 @@ questions:
     expected:
       status: resolved
       metrics: [mrr]
-      numbers: [419991.83, 446819.17, 580697.67, 646491.33, 759893.67, 839275.67]
+      numbers: [15583.67, 18399.33, 21611.33, 24901.0, 28485.67, 32441.17]
 
   - id: signups_by_country_prefer
     question: "How many signups came from each country in the first quarter of 2025?"
@@ -63,7 +65,7 @@ questions:
       status: resolved
       metrics: [signups]
       disclosures: ["signup country"]
-      numbers: [1432, 462, 333]
+      numbers: [181.0, 157.0, 462.0, 249.0, 324.0, 186.0, 302.0, 333.0, 158.0, 230.0, 243.0, 1432.0]
 
   - id: churn_prefer_q2_2025
     question: "What was our churn in the second quarter of 2025?"
@@ -81,6 +83,8 @@ questions:
 
   - id: active_users_prefer_may_2025
     question: "How many active users did we have in May 2025?"
+    verified: true
+    verified_by: oracle
     notes: "'active users' prefers DAU; the disclosure offers WAU and paying actives."
     spec:
       metrics: [dau]
@@ -89,7 +93,7 @@ questions:
       status: resolved
       metrics: [dau]
       disclosures: ["dau"]
-      numbers: [10388]
+      numbers: [938.52]
 
   - id: ltv_unanswerable
     question: "What is the lifetime value of a customer?"
@@ -129,7 +133,7 @@ questions:
       status: resolved
       metrics: [signups]
       disclosures: ["30 days"]
-      numbers: [3167]
+      numbers: [3167.0]
 
   - id: trials_germany_h1_2025
     question: "How many trials started in Germany in the first half of 2025?"
@@ -144,7 +148,7 @@ questions:
     expected:
       status: resolved
       metrics: [trials_started]
-      numbers: [315]
+      numbers: [315.0]
 
   - id: trial_conversion_rate_q1_2025
     question: "What was the trial conversion rate for trials started in the first quarter of 2025?"

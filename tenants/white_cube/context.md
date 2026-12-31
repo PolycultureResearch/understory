@@ -16,11 +16,11 @@ New, expansion, contraction, and churned MRR are movements, dated by the day the
 
 Revenue is cash: successful payment amounts by payment date. It differs from MRR because annual plans pay up front and because failed payments and retries shift timing. Payment failure rate is failed attempts over all attempts.
 
-Trials started, trial conversions, and trial conversion rate are dated by the trial start day. Activated trials are trials whose user uploaded work during the trial. DAU is distinct active users per day and WAU is distinct users active in the trailing seven days. Member activity rate is the share of paying subscriber days with product activity.
+Trials started, trial conversions, and trial conversion rate are dated by the trial start day. Activated trials are trials whose user uploaded work during the trial. DAU is distinct active users per day, and over a longer period it is the average of the daily values. WAU is distinct users active in the trailing seven days. Member activity rate is the share of paying subscriber days with product activity.
 
 ## Gotchas
 
-Trial conversion rate for the most recent week is incomplete, because those trials are still running. Customer churn rate divides churn events by a daily snapshot, so read it at day grain or treat a monthly figure as a rate per day. Plan on an MRR movement is the plan after the event; plan on a product event is the plan at the time of the event.
+Trial conversion rate for the most recent week is incomplete, because those trials are still running. Customer churn rate is the share of subscriptions up for renewal in the period that had cancelled. A subscription renews on the calendar anniversary of its paid start, each month or each year, and a cancellation counts on the renewal date it prevented, so churn for a month is different from cancellations in that month. Daily churn rate is cancellations divided by subscription days, a rate per day. Plan on an MRR movement is the plan after the event; plan on a product event is the plan at the time of the event.
 
 ## What the data cannot answer
 

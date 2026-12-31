@@ -59,7 +59,7 @@ questions:
       clarification_traps: [collision:revenue]
       answers: {"collision:revenue": revenue}
       metrics: [revenue]
-      numbers: [31128.0]
+      numbers: [30711.0]
 
   - id: conversion_context_then_quarter
     question: "How did it look in the first quarter of 2025?"

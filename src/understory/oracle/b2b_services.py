@@ -7,9 +7,12 @@ schemas only: `crm` and `billing`.
 Choices that are part of the reference:
 
 - Every raw row is counted once: the latest load of each id is kept.
-- A deal closes when its `closed_won` or `closed_lost` stage event occurred.
-  The stage event stream is the record of when a deal entered a stage; the
-  `closed_at` and `stage` columns on the deal row are not read.
+- A close is recorded in two places: the deal row (`stage` and `closed_at`)
+  and the deal's `closed_won` or `closed_lost` stage event. Either one is
+  enough. The outcome and the close date are read from the deal row, and
+  from the stage event where the deal row lacks them. Each source has a
+  planted fault (null close dates on the row, a week of dropped stage
+  events), and the other source covers it.
 - A deal's value and source come from the deal row. Its industry and size
   tier come from its account.
 - Stage metrics count entries, so a deal that enters a stage twice counts
@@ -45,10 +48,22 @@ _STAGE_EVENTS = """
 
 # One row per deal that closed, with the outcome and the moment it closed.
 _CLOSES = f"""
-    select deal_id, stage as outcome, min(occurred_at) as closed_at
-    from ({_STAGE_EVENTS}) as e
-    where stage in ('closed_won', 'closed_lost')
-    group by deal_id, stage
+    select deal_id,
+           coalesce(case when d.stage in ('closed_won', 'closed_lost') then d.stage end,
+                    e.outcome) as outcome,
+           coalesce(d.closed_at, e.closed_at) as closed_at
+    from (
+        select * from crm.deals
+        qualify row_number() over (partition by deal_id order by _loaded_at desc) = 1
+    ) as d
+    left join (
+        select deal_id, arg_min(stage, occurred_at) as outcome, min(occurred_at) as closed_at
+        from ({_STAGE_EVENTS}) as s
+        where stage in ('closed_won', 'closed_lost')
+        group by deal_id
+    ) as e using (deal_id)
+    where coalesce(d.closed_at, e.closed_at) is not null
+      and (d.stage in ('closed_won', 'closed_lost') or e.outcome is not null)
 """
 
 DEALS = f"select * from ({_DEALS}) as d"
@@ -108,7 +123,11 @@ VERTICAL = Vertical(
         "closed_deals": Fact(
             sql=CLOSED_DEALS,
             time="closed_at",
-            dimensions={**_dims("won_deal"), **_dims("closed_deal"), **_dims("deal")},
+            dimensions={
+                **_dims("won_deal"),
+                **_dims("closed_deal"),
+                **_dims("deal", {"region": "region"}),
+            },
         ),
         "stage_entries": Fact(
             sql=STAGE_ENTRIES, time="occurred_at", dimensions=_dims("stage_event")

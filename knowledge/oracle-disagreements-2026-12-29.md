@@ -252,3 +252,9 @@ order is: fix in fake_companies, move the pin, regenerate the manifest, run
   oracle returns no row.
 - The oracle reads DuckDB files from fake_companies. A client tenant has no
   oracle; its verified items come from a person and a known report.
+
+## Update, same day
+
+All six causes were fixed in fake_companies (PRs 11 to 16) and the pin was
+moved. See `pin-move-2026-12-29.md` for the result and for the two
+disagreements that remain outside the golden sets.

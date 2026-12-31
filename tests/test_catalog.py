@@ -132,7 +132,12 @@ def test_cumulative_metric(catalogs):
 def test_cross_table_ratio_keeps_only_shared_dimensions(catalogs):
     win = catalogs["meridian"].metric("win_rate")
     assert win.type == "ratio"
-    assert win.dimensions == [METRIC_TIME]
+    # Won deals and stage events both join to the deal, so the deal's
+    # dimensions are shared. Each model's own dimensions are not.
+    assert METRIC_TIME in win.dimensions
+    assert "deal__source" in win.dimensions
+    assert "won_deal__source" not in win.dimensions
+    assert "stage_event__stage" not in win.dimensions
     assert len(win.relations) == 2
 
 
@@ -273,7 +278,7 @@ def test_build_context_every_tenant(tenants, catalogs):
     for name, cfg in tenants.items():
         doc = build_context(cfg, catalogs[name])
         size = len(doc.encode())
-        assert size < 8 * 1024, f"{name} context is {size} bytes"
+        assert size < 10 * 1024, f"{name} context is {size} bytes"
         assert cfg.display_name in doc, name
         for metric in catalogs[name].metrics:
             assert f"- {metric} (" in doc, f"{name} context misses {metric}"
